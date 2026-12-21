@@ -102,7 +102,7 @@
   --color-on-button: var(--site-on-button);
   --color-code: var(--site-code-bg);
   --color-hover: var(--site-hover);
-  --font-sans: var(--font-geist), -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-geist), "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
   --ease-rv: cubic-bezier(0.32, 0.72, 0, 1);
   --shadow-raised: var(--site-shadow);
@@ -118,6 +118,7 @@ html {
 body {
   background: var(--site-bg);
   color: var(--site-text);
+  font-optical-sizing: auto;
   letter-spacing: -0.012em;
 }
 
@@ -162,7 +163,7 @@ body {
   padding-block: clamp(56px, 8vw, 104px);
 }
 .site-display {
-  font-size: clamp(3rem, 8.4vw, 6rem);
+  font-size: clamp(3rem, min(8.4vw, 10.5svh), 6rem);
   font-weight: 600;
   line-height: 1.04;
   letter-spacing: -0.04em;
@@ -203,7 +204,7 @@ body {
   align-items: center;
   gap: 24px;
   max-width: var(--site-shell);
-  height: var(--site-nav-height);
+  height: calc(var(--site-nav-height) - 1px);
   margin-inline: auto;
   padding-inline: 20px 12px;
 }
@@ -237,7 +238,7 @@ body {
   gap: 2px;
   margin-inline-start: auto;
 }
-.site-nav-github {
+.site-nav-end .site-nav-github {
   display: none;
 }
 /* It covers the page rather than pushing it down. */
@@ -309,7 +310,7 @@ html:not(.dark) .theme-toggle .site-only-dark {
   .site-nav-links {
     display: flex;
   }
-  .site-nav-github {
+  .site-nav-end .site-nav-github {
     display: grid;
   }
   .site-nav-toggle,
@@ -321,6 +322,26 @@ html:not(.dark) .theme-toggle .site-only-dark {
   /* Lines up with the text in the docs sidebar. */
   .site-nav-bar {
     padding-inline: 26px 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  #intro .btn {
+    font-size: 14px;
+    padding-inline: 14px;
+  }
+  .site-display {
+    font-size: 10.8vw;
+  }
+}
+
+/* Keep text opaque over moving video when transparency is reduced. */
+@supports (backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .site-nav, .doc-shell .doc-bar {
+      background: color-mix(in srgb, var(--site-bg) 85%, transparent);
+      backdrop-filter: saturate(165%) blur(20px);
+    }
   }
 }
 
@@ -348,6 +369,7 @@ html:not(.dark) .theme-toggle .site-only-dark {
     display: flex;
     gap: 7px;
     width: 220px;
+    border-radius: 11px;
     margin-inline-end: 6px;
     padding-inline: 10px 8px;
     background: var(--site-segment);
@@ -360,9 +382,13 @@ html:not(.dark) .theme-toggle .site-only-dark {
   .site-search-key {
     display: block;
     margin-inline-start: auto;
-    color: var(--site-dim);
+    color: var(--site-text);
     font-family: inherit;
-    font-size: 12px;
+    font-size: 11px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    box-shadow: 0 1px 2px var(--site-line);
+    background: var(--site-thumb);
     letter-spacing: 0.02em;
   }
 }
@@ -377,13 +403,13 @@ html:not(.dark) .theme-toggle .site-only-dark {
   box-shadow: var(--site-shadow);
   color: var(--site-text);
 }
-/* Opened from the keyboard, again and again, so it's simply there. */
+
 .site-search[open] {
   display: flex;
   flex-direction: column;
 }
 .site-search::backdrop {
-  background: rgb(0 0 0 / 0.5);
+  background: rgb(0 0 0 / 0.36);
 }
 html:has(dialog[open]) {
   overflow: hidden;
@@ -491,7 +517,7 @@ html:has(dialog[open]) {
 
 /* A card that's a link shows it with its edge. Nothing moves, since the pointer crosses these constantly. */
 .link-card {
-  transition: box-shadow 120ms var(--ease-rv);
+  transition: box-shadow 180ms var(--ease-rv);
 }
 @media (hover: hover) {
   .link-card:hover:not(:has([aria-pressed="true"])) {
@@ -529,6 +555,7 @@ html:has(dialog[open]) {
 .btn-primary {
   background: var(--site-button);
   color: var(--site-on-button);
+  box-shadow: inset 0 1px #ffffff30, 0 2px 5px rgb(0 80 180 / 0.14);
 }
 .btn-ghost {
   box-shadow: inset 0 0 0 1px var(--site-sun);
@@ -592,6 +619,25 @@ html:has(dialog[open]) {
   backdrop-filter: blur(30px) saturate(1.9);
 }
 
+/* Use a single short entrance for the headline. Keep the poster visible throughout. */
+@media (prefers-reduced-motion: no-preference) {
+  #intro > .site-wrap {
+    animation: intro-in 440ms var(--ease-rv);
+  }
+  .site-search[open] {
+    animation: pane-in 160ms var(--ease-rv);
+  }
+  .btn-primary:hover {
+    box-shadow: inset 0 1px #ffffff40, 0 3px 10px rgb(0 80 180 / 0.22);
+  }
+  .site-toggle:enabled:active::before {
+    scale: 1.06 0.96;
+  }
+}
+@keyframes intro-in {
+  from { opacity: 0.64; translate: 0 7px; }
+}
+
 /* Scroll-tied motion, where the browser can do it. Everything is readable without it. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -617,17 +663,17 @@ html:has(dialog[open]) {
 @keyframes reveal {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(12px);
   }
 }
 @keyframes hero-grow {
   from {
-    transform: scale(0.94);
+    transform: scale(0.975);
   }
 }
 @keyframes statement-in {
   from {
-    opacity: 0.22;
+    opacity: 0.58;
   }
 }
 
@@ -921,12 +967,12 @@ html:has(dialog[open]) {
 .site-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
-  background: var(--site-switch-off);
+  background: linear-gradient(to right, var(--site-sun) var(--progress), var(--site-switch-off) var(--progress));
 }
 .site-range::-moz-range-track {
   height: 4px;
   border-radius: 999px;
-  background: var(--site-switch-off);
+  background: linear-gradient(to right, var(--site-sun) var(--progress), var(--site-switch-off) var(--progress));
 }
 .site-range::-webkit-slider-thumb {
   appearance: none;
@@ -947,11 +993,9 @@ html:has(dialog[open]) {
   box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 3px 8px rgb(0 0 0 / 0.26);
   transition: transform 160ms var(--ease-rv);
 }
-.site-range:active::-webkit-slider-thumb {
-  transform: scale(1.08);
-}
-.site-range:active::-moz-range-thumb {
-  transform: scale(1.08);
+@media (prefers-reduced-motion: no-preference) {
+  .site-range:active::-webkit-slider-thumb { transform: scale(1.08); }
+  .site-range:active::-moz-range-thumb { transform: scale(1.08); }
 }
 
 /* Capability cards. Their art moves on hover, or all the time where hover doesn't exist. */
@@ -1018,6 +1062,7 @@ html:has(dialog[open]) {
   transform: translateY(1px);
   background: var(--site-button);
   color: var(--site-on-button);
+  box-shadow: inset 0 1px #ffffff30, 0 2px 5px rgb(0 80 180 / 0.14);
 }
 @keyframes caption-in {
   from {
@@ -1068,6 +1113,28 @@ html:has(dialog[open]) {
   }
 }
 
+/* The sliding thumb belongs to a single row. Narrow layouts use individual pills. */
+.gallery-filters {
+  align-self: flex-start;
+}
+@media (max-width: 819px) {
+  .gallery-filters {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+    background: transparent;
+  }
+  .gallery-filters > span { display: none; }
+  .gallery-filters button {
+    height: 36px;
+    padding-inline: 11px;
+    background: var(--site-segment);
+  }
+  .gallery-filters button[aria-checked="true"] {
+    color: var(--site-bg);
+    background: var(--site-text);
+  }
+}
 .selection-bar {
   opacity: 0;
   visibility: hidden;
@@ -1086,11 +1153,147 @@ html:has(dialog[open]) {
     translate 220ms var(--ease-rv),
     visibility 0s;
 }
-.playground-stage {
-  background-color: var(--site-band);
-}
 @media (prefers-reduced-motion: reduce) {
   .selection-bar {
     translate: none;
   }
+}
+
+/* Native form semantics with the same sizing and colors as the plugin switches. */
+.site-toggle, .site-check {
+  appearance: none;
+  display: grid;
+  flex: none;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+.site-toggle {
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--site-switch-off);
+}
+.site-toggle::before {
+  content: "";
+  margin: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0 0.5px #0001, 0 3px 8px #0003;
+}
+.site-toggle:is(:checked, [aria-checked="true"]) {
+  background: var(--site-switch);
+}
+.site-toggle:is(:checked, [aria-checked="true"])::before {
+  translate: 18px 0;
+}
+.site-toggle:is(:checked, [aria-checked="true"]):dir(rtl)::before {
+  translate: -18px 0;
+}
+.site-check {
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--site-dim);
+}
+.site-check:checked {
+  background: var(--site-button);
+  box-shadow: none;
+}
+.site-check:checked::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  border: solid var(--site-on-button);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  margin-bottom: 3px;
+}
+.site-toggle:disabled, .site-check:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.site-field {
+  padding: 9px 12px;
+  background: var(--site-segment);
+  color: var(--site-text);
+  border: 1px solid var(--site-line);
+  border-radius: 12px;
+  font-size: 16px;
+}
+:is(.site-toggle, .site-check, .site-field):focus-visible {
+  outline: 2px solid var(--site-sun);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-toggle, .site-check {
+    transition: background-color 180ms var(--ease-rv);
+  }
+  .site-toggle::before {
+    transition: translate 240ms var(--ease-rv), scale 140ms var(--ease-rv);
+  }
+}
+@media (forced-colors: active) {
+  input.site-toggle, .site-check { appearance: auto; }
+  button.site-toggle {
+    border: 1px solid ButtonText;
+    align-items: center;
+    justify-items: center;
+  }
+  button.site-toggle[aria-checked="true"]::after { content: "✓"; }
+  .site-toggle::before, .site-check:checked::after { display: none; }
+}
+
+@media (pointer: coarse) {
+  :is(.site-search-field, .studio-options, .doc-panel) input:is([type="text"], [type="search"]) {
+    font-size: 16px;
+  }
+}
+
+/* Examples keep their markup plain, since people copy it, and the page dresses their controls. */
+:is(.doc-demo, .example-page) button:not(.rv-root *, .btn, [data-part]) {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--site-segment);
+  color: var(--site-text);
+  font-size: 13px;
+  text-decoration: none;
+  transition:
+    background-color 140ms var(--ease-rv),
+    color 140ms var(--ease-rv),
+    transform 120ms var(--ease-rv);
+}
+:is(.doc-demo, .example-page) button:not(.rv-root *, .btn, [data-part]):active {
+  background: var(--site-sunken);
+}
+@media (hover: hover) {
+  :is(.doc-demo, .example-page) button:not(.rv-root *, .btn, [data-part]):hover {
+    background: var(--site-sunken);
+  }
+}
+:is(.doc-demo, .example-page) button[aria-pressed="true"]:not(.rv-root *, .btn, [data-part]) {
+  background: var(--site-text);
+  color: var(--site-bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.doc-demo, .example-page) button:not(.rv-root *, .btn, [data-part]):active {
+    transform: scale(0.97);
+  }
+}
+.example-page [aria-label="Theme"] {
+  margin-block-end: 16px;
+}
+:is(.doc-demo, .example-page) :is(ol[aria-label], [role="log"]):not(.rv-root *) {
+  padding: 12px 14px;
+  background: var(--site-segment);
+  border-radius: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }

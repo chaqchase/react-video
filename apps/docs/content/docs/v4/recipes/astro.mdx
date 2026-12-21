@@ -45,6 +45,10 @@ import { Player } from "../components/Player";
 </html>
 ```
 
+Try the default controls with a local sample video.
+
+<Demo slug="player" />
+
 ## Keep plugins inside the island
 
 Astro writes an island's props into the HTML as JSON, and functions don't survive that. Plugins are made of functions, so create them in the React file, as above. Pass only plain data, like `src` and `poster`, from the `.astro` file.

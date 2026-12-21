@@ -25,9 +25,37 @@
       "types": "./dist/core/index.d.ts",
       "default": "./dist/core/index.js"
     },
+    "./audio": {
+      "types": "./dist/audio/index.d.ts",
+      "default": "./dist/audio/index.js"
+    },
     "./player": {
       "types": "./dist/player/index.d.ts",
       "default": "./dist/player/index.js"
+    },
+    "./presets": {
+      "types": "./dist/presets/index.d.ts",
+      "default": "./dist/presets/index.js"
+    },
+    "./bookmarks": {
+      "types": "./dist/plugins/bookmarks/index.d.ts",
+      "default": "./dist/plugins/bookmarks/index.js"
+    },
+    "./theater": {
+      "types": "./dist/plugins/theater/index.d.ts",
+      "default": "./dist/plugins/theater/index.js"
+    },
+    "./annotations": {
+      "types": "./dist/plugins/annotations/index.d.ts",
+      "default": "./dist/plugins/annotations/index.js"
+    },
+    "./screen-lock": {
+      "types": "./dist/plugins/screen-lock/index.d.ts",
+      "default": "./dist/plugins/screen-lock/index.js"
+    },
+    "./embeds": {
+      "types": "./dist/plugins/embeds/index.d.ts",
+      "default": "./dist/plugins/embeds/index.js"
     },
     "./compat": {
       "types": "./dist/compat/index.d.ts",
@@ -64,6 +92,10 @@
     "./audio-tracks": {
       "types": "./dist/plugins/audio-tracks/index.d.ts",
       "default": "./dist/plugins/audio-tracks/index.js"
+    },
+    "./caption-style": {
+      "types": "./dist/plugins/caption-style/index.d.ts",
+      "default": "./dist/plugins/caption-style/index.js"
     },
     "./captions": {
       "types": "./dist/plugins/captions/index.d.ts",
@@ -273,7 +305,7 @@
     "webpack": "5.112.2"
   },
   "author": "Mohamed Achaq <hi@achaq.dev>",
-  "homepage": "https://react-vide-kit.chaqchase.com",
+  "homepage": "https://react-video-kit.chaqchase.com",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/chaqchase/react-video.git",

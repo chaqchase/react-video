@@ -148,6 +148,11 @@ export const captions = definePlugin("captions", (options: CaptionsOptions = {})
             if (match) apply(match.id);
           }
         },
+        /** Resolve a menu ID to the exact browser track, even for duplicate languages. */
+        track(id: string) {
+          const tracks = listTracks(context.video());
+          return tracks[trackIds(tracks, context.media().textTracks).indexOf(id)] ?? null;
+        },
         /** Calls `listener` with the cues as they change, and returns a function that stops it. */
         onCues(listener: CueListener) {
           listeners.add(listener);
@@ -158,6 +163,26 @@ export const captions = definePlugin("captions", (options: CaptionsOptions = {})
       };
     },
     attach(context, element, scope) {
+      // Use layout pixels so a scaled preview and fullscreen share the same geometry.
+      const root = context.root();
+      if (root && typeof ResizeObserver !== "undefined") {
+        const measure = () => {
+          const band = (root.clientHeight - root.clientWidth * element.videoHeight / element.videoWidth) / 2;
+          root.toggleAttribute("data-letterbox", band >= 96);
+          if (band >= 96) root.style.setProperty("--rv-band", band + "px");
+        };
+        const observer = new ResizeObserver(measure);
+        observer.observe(root);
+        scope.on(element, "resize", measure);
+        scope.on(element, "loadedmetadata", measure);
+        scope.on(element, "emptied", measure);
+        scope.add(() => {
+          observer.disconnect();
+          root.removeAttribute("data-letterbox");
+          root.style.removeProperty("--rv-band");
+        });
+      }
+
       for (const { src, language, label, kind = "subtitles" } of options.tracks ?? []) {
         const track = document.createElement("track");
         track.src = src;

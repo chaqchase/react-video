@@ -200,6 +200,24 @@ export interface Strings {
   fitWhole?: string;
   /** The label on the transcript's button that returns to the current line. */
   transcriptResume?: string;
+  previousFrame?: string;
+  nextFrame?: string;
+  transcriptSearch?: string;
+  captionAppearance?: string;
+  captionSize?: string;
+  captionFont?: string;
+  default?: string;
+  captionColor?: string;
+  captionBackground?: string;
+  captionOpacity?: string;
+  captionTop?: string;
+  reset?: string;
+  bookmarks?: string;
+  bookmarkAdd?: string;
+  bookmarkRemove?: string;
+  theater?: string;
+  lockScreen?: string;
+  unlockScreen?: string;
 }
 
 export interface I18nOptions {

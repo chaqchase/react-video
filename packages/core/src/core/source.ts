@@ -17,7 +17,7 @@ export function toLoadRequests(input: SourceInput | null | undefined): LoadReque
     if (!start) return [];
     return [
       {
-        source: { src: start.src, type: start.type },
+        source: { src: start.src, type: start.type, id: start.id },
         renditions: input.renditions,
         initialRendition: input.renditions.indexOf(start),
       },

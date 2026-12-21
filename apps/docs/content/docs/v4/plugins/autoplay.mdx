@@ -73,6 +73,10 @@ function TurnSoundOn() {
 - It waits for the player to load, so with `load="visible"` it starts when the player scrolls into view.
 - The [persistence](/docs/v4/plugins/persistence) plugin doesn't save the fallback's mute, so the next visit tries sound again.
 
+## Scrolling feeds
+
+Use `autoplay({ visibility: 0.65, group: "feed" })` with `load="visible"`. Playback starts at 65% visibility and pauses when the player leaves view or the tab is hidden. A manual pause stays paused. Players with the same group pause each other. Without IntersectionObserver the normal autoplay rules apply.
+
 ## API
 
 <PluginApi id="autoplay" />

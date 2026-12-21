@@ -39,8 +39,14 @@ import { screenshot } from "react-video-kit/screenshot";
 import { share } from "react-video-kit/share";
 import { shortcuts } from "react-video-kit/shortcuts";
 import { stats } from "react-video-kit/stats";
+import { captionStyle } from "react-video-kit/caption-style";
+import { bookmarks } from "react-video-kit/bookmarks";
+import { theater } from "react-video-kit/theater";
+import { annotations } from "react-video-kit/annotations";
+import { screenLock } from "react-video-kit/screen-lock";
+import { embeds, embedSource } from "react-video-kit/embeds";
 import { transcript } from "react-video-kit/transcript";
-import { DEFAULTS, type Layout, type SourceId, type Tokens } from "@/components/playground/url-state";
+import { DEFAULTS, DEFAULT_BAR, type BarControl, type Layout, type SourceId, type Tokens } from "@/components/playground/url-state";
 import { PLUGINS } from "./catalog";
 import { LAYOUT, marginal, MINIMAL_LAYOUT } from "./sizes";
 
@@ -102,6 +108,12 @@ const CREATE: Record<string, () => AnyPlugin> = {
   share: () => share(),
   orientation: () => orientation(),
   fit: () => fit(),
+  "caption-style": () => captionStyle(),
+  "bookmarks": () => bookmarks(),
+  "theater": () => theater(),
+  "annotations": () => annotations({ items: [{ start: 2, end: 8, content: "Chapter one" }] }),
+  "screen-lock": () => screenLock(),
+  "embeds": () => embeds(),
   transcript: () => transcript(),
 };
 
@@ -152,6 +164,12 @@ const sourceById = (id: SourceId) => SOURCES.find((source) => source.id === id) 
 export const DEFAULT_TOKENS: Tokens = DEFAULTS.tokens;
 
 export interface BuilderConfig {
+  bar?: BarControl[];
+  previewUrl?: string;
+  previewId?: string;
+  aspect?: "16/9" | "4/3" | "1/1" | "9/16";
+  touch?: boolean;
+  feed?: boolean;
   source: SourceId;
   plugins: readonly string[];
   layout: Layout;
@@ -160,28 +178,36 @@ export interface BuilderConfig {
 }
 
 /** Everything that needs a new player, as opposed to one that can restyle in place. */
-export const playerKey = ({ source, plugins, layout }: BuilderConfig) =>
-  `${layout}:${source}:${[...plugins].sort().join(",")}`;
+export const playerKey = ({ source, plugins, layout, previewUrl, touch, feed }: BuilderConfig) =>
+  `${previewUrl ?? ""}:${!!touch}:${!!feed}:${layout}:${source}:${[...plugins].sort().join(",")}`;
 
-const installed = (config: Pick<BuilderConfig, "source" | "plugins">) => {
-  const wanted = new Set([...config.plugins, ...sourceById(config.source).needs]);
+export const hasPlaylist = ({ plugins }: Pick<BuilderConfig, "plugins">) =>
+  plugins.includes("playlist") || plugins.includes("episodes");
+
+export const installed = (config: Pick<BuilderConfig, "source" | "plugins">) => {
+  const wanted = new Set([...config.plugins, ...(hasPlaylist(config) ? [] : sourceById(config.source).needs)]);
   for (const { id, needs = [] } of PLUGINS) {
     if (wanted.has(id)) for (const need of needs) wanted.add(need);
   }
   return PLUGINS.filter(({ id }) => wanted.has(id));
 };
 
-const hasPlaylist = (config: Pick<BuilderConfig, "source" | "plugins">) =>
-  installed(config).some(({ id }) => id === "playlist");
+const touchControls = { swipe: true, holdRate: 2 };
+const feedControls = { visibility: 0.65, group: "feed" };
 
-export const createPlugins = (config: Pick<BuilderConfig, "source" | "plugins">) =>
-  installed(config).flatMap(({ id }) => CREATE[id]?.() ?? []);
+export const createPlugins = (config: Pick<BuilderConfig, "source" | "plugins" | "touch" | "feed">) =>
+  installed(config).flatMap(({ id }) => {
+    if (id === "fit" && config.touch) return fit({ maxZoom: 3 });
+    if (id === "gestures" && config.touch) return gestures(touchControls);
+    if (id === "autoplay" && config.feed) return autoplay(feedControls);
+    return CREATE[id]?.() ?? [];
+  });
 
 export const sourcePoster = (config: Pick<BuilderConfig, "source">) =>
   sourceById(config.source).poster ?? "/media/poster.jpg";
 
-export const sourceInput = (config: Pick<BuilderConfig, "source" | "plugins">) =>
-  hasPlaylist(config) ? undefined : sourceById(config.source).input;
+export const sourceInput = (config: Pick<BuilderConfig, "source" | "plugins" | "previewUrl" | "previewId">) =>
+  hasPlaylist(config) ? undefined : config.previewUrl ? { src: config.previewUrl, id: config.previewId ?? "local-preview" } : sourceById(config.source).input;
 
 /** An estimate, since a real bundle compresses shared strings better than the sum. */
 export const estimateSize = (config: Pick<BuilderConfig, "source" | "plugins" | "layout">) =>
@@ -210,7 +236,10 @@ export function generateCode(config: BuilderConfig) {
   const source = sourceById(config.source);
   const minimal = config.layout === "minimal";
 
+  const embed = config.previewUrl && plugins.some(({ id }) => id === "embeds") ? embedSource(config.previewUrl) : null;
+  const reading = plugins.some(({ id }) => id === "transcript");
   const imports = [
+    ...(reading ? ['import { useState } from "react";', 'import { createPlayer } from "react-video-kit/core";', 'import { Transcript } from "react-video-kit/transcript";'] : []),
     minimal
       ? `import * as Video from "react-video-kit";`
       : importLine("VideoPlayer", "react-video-kit/player"),
@@ -223,37 +252,49 @@ export function generateCode(config: BuilderConfig) {
   ];
 
   const pluginLines = plugins.length
-    ? ["const plugins = [", ...plugins.map(({ code }) => `  ${code},`), "];"]
-    : ["const plugins = [];"];
+    ? ["const plugins = [", ...plugins.map(({ id, code }) => {
+      if (id === "fit" && config.touch) return "  fit({ maxZoom: 3 }),";
+      if (id === "gestures" && config.touch) return `  gestures(${JSON.stringify(touchControls)}),`;
+      if (id === "autoplay" && config.feed) return `  autoplay(${JSON.stringify(feedControls)}),`;
+      return `  ${code},`;
+    }), "];"]
+    : ['const plugins: import("react-video-kit/core").AnyPlugin[] = [];'];
 
-  const srcProp = `${config.theme && config.theme !== "default" ? ` className="rv-theme-${config.theme}"` : ""}${
-    usesPlaylist ? "" : ` src="${source.code}"`
-  }`;
+  const aspect = !usesPlaylist && config.source === "vertical" ? "9/16" : config.aspect;
+  const ratio = aspect && aspect !== "16/9" ? ' style={{ aspectRatio: "' + aspect + '" }}' : "";
+  const srcProp = ratio + `${config.theme && config.theme !== "default" ? ` className="rv-theme-${config.theme}"` : ""}${
+    usesPlaylist ? "" : embed
+      ? embed.name === "youtube" ? ' src="https://youtu.be/VIDEO_ID_01"' : ' src="https://vimeo.com/123456789"'
+      : config.source === "mp4" && !config.previewUrl && plugins.some(({ id }) => id === "quality")
+      ? ' src={{ renditions: [720, 360, 270].map(height => ({ height, src: `/video-${height}.mp4` })) }}'
+      : ` src="${source.code}"`
+  } load="visible" ${reading ? "player={player}" : "plugins={plugins}"}`;
   const body = minimal
     ? [
-        `    <Video.Root${srcProp} plugins={plugins}>`,
+        `    <Video.Root${srcProp}>`,
         `      <Video.Media />`,
         `      <Video.Slot name="overlay" />`,
         `      <Video.BufferingIndicator />`,
         `      <Video.PlayOverlay />`,
         `      <Video.ErrorOverlay />`,
         `      <Video.Controls>`,
-        `        <Video.ControlRow>`,
+        `        <Video.ControlRow data-layout="minimal">`,
         `          <Video.ControlGroup>`,
-        `            <Video.PlayPause />`,
-        `            <Video.Timeline />`,
-        `            <Video.Time />`,
+        `            <Video.Slot name="transport-start" />`,
+        ...(config.bar ?? DEFAULT_BAR).map((name) => `            <Video.${name} />`),
+        `            <Video.Slot name="transport-end" />`,
         `          </Video.ControlGroup>`,
         `          <Video.ControlGroup>`,
         `            <Video.Slot name="controls-end" />`,
         `            <Video.Slot name="top-start" />`,
+        `            <Video.Slot name="top-end" />`,
         `            <Video.SettingsMenu />`,
         `          </Video.ControlGroup>`,
         `        </Video.ControlRow>`,
         `      </Video.Controls>`,
         `    </Video.Root>`,
       ]
-    : [`    <VideoPlayer${srcProp} plugins={plugins} />`];
+    : [`    <VideoPlayer${srcProp} />`];
 
   return [
     `"use client";`,
@@ -263,8 +304,9 @@ export function generateCode(config: BuilderConfig) {
     ...pluginLines,
     "",
     "export function Player() {",
+    ...(reading ? ["  const [player] = useState(() => createPlayer({ plugins, load: 'visible' }));"] : []),
     "  return (",
-    ...body,
+    ...(reading ? ["    <>", ...body.map((line) => "  " + line), "      <Transcript player={player} searchable />", "    </>"] : body),
     "  );",
     "}",
   ].join("\n");
@@ -273,6 +315,7 @@ export function generateCode(config: BuilderConfig) {
 export function generateCss(tokens: Tokens) {
   const lines = [
     tokens.accent !== DEFAULT_TOKENS.accent && `  --rv-accent: ${tokens.accent};`,
+    tokens.radius !== DEFAULT_TOKENS.radius && `  --rv-menu-radius: ${Math.round(tokens.radius * 1.1)}px;`,
     tokens.radius !== DEFAULT_TOKENS.radius && `  --rv-radius: ${tokens.radius}px;`,
     tokens.blur !== DEFAULT_TOKENS.blur && `  --rv-blur: ${tokens.blur}px;`,
     tokens.control !== DEFAULT_TOKENS.control && `  --rv-control-size: ${tokens.control}px;`,

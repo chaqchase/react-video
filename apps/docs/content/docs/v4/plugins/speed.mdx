@@ -69,6 +69,10 @@ import { SpeedMenu } from "react-video-kit/speed";
 - `faster` and `slower` move to the next listed rate, and do nothing at either end.
 - The [persistence](/docs/v4/plugins/persistence) plugin can remember the rate between visits.
 
+## Change the list during playback
+
+Call `player.plugin(speed).commands.setRates([0.75, 1, 1.5, 2])` to update the menu and keyboard stepping without remounting. Playback keeps its current rate.
+
 ## API
 
 <PluginApi id="speed" />

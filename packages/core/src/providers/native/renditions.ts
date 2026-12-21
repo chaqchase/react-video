@@ -12,6 +12,7 @@ function renditionId(rendition: Rendition, index: number) {
 export class RenditionProvider extends NativeProvider {
   private renditions: readonly Rendition[] = [];
   private activeRendition = -1;
+  private pendingResume?: { time: number; playing: boolean; rate: number };
   private switchScope: AbortController | null = null;
 
   override async load(request: LoadRequest) {
@@ -29,15 +30,16 @@ export class RenditionProvider extends NativeProvider {
       (rendition, index) => renditionId(rendition, index) === id
     );
     const target = this.renditions[next];
-    if (!target || next === this.activeRendition) return;
+    if (!target || (next === this.activeRendition && !this.switchScope)) return;
 
     const previous = this.renditions[this.activeRendition];
-    const resume = {
+    const resume = this.pendingResume ?? {
       time: element.currentTime,
       playing: !element.paused,
       rate: element.playbackRate,
     };
 
+    this.pendingResume = resume;
     this.switchScope?.abort();
     const controller = new AbortController();
     this.switchScope = controller;
@@ -56,6 +58,7 @@ export class RenditionProvider extends NativeProvider {
     const resumePlayback = () => {
       this.ignoreElementErrors = false;
       this.switchScope = null;
+      this.pendingResume = undefined;
       if (resume.playing) element.play().catch(() => {});
       this.sink?.sync();
     };
@@ -66,7 +69,7 @@ export class RenditionProvider extends NativeProvider {
       "canplay",
       () => {
         this.activeRendition = next;
-        this.source = { src: target.src, type: target.type };
+        this.source = { src: target.src, type: target.type, id: target.id };
         this.publishQualities();
         controller.abort();
         resumePlayback();
@@ -92,6 +95,13 @@ export class RenditionProvider extends NativeProvider {
             },
             revertOptions
           );
+          element.addEventListener("error", () => {
+            revert.abort();
+            this.ignoreElementErrors = false;
+            this.switchScope = null;
+            this.pendingResume = undefined;
+            this.sink?.error({ code: "quality-switch", message, fatal: true, retryable: true });
+          }, revertOptions);
           swap(previous);
         } else {
           this.ignoreElementErrors = false;

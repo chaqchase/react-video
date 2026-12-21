@@ -43,7 +43,10 @@ When the fullscreen plugin is installed, a click waits 200ms before it plays or 
 
 - **Tap** never plays or pauses. The idle plugin uses it to show or hide the controls, and without that plugin it does nothing.
 - **Double tap** the video, with two taps less than 280ms apart and within 48px of each other, to seek by `seekStep`. The left half of the player seeks back and the right half seeks forward. Browsers can also report this as a double click, which the plugin ignores, so fullscreen doesn't change.
-- **Swipe** doesn't seek or change playback. There are no swipe gestures, and a touch that moves more than 10px isn't a tap, though the idle plugin shows the controls for it. The default skin sets `touch-action: manipulation`, which leaves scrolling to the browser.
+- **Repeated taps** in the same area accumulate the displayed seek distance.
+- **Hold** for 400 ms during playback with `holdRate: 2` to temporarily play at double speed. Release to return to the original rate.
+- **Swipe** horizontally with `swipe: true` to preview the time difference and seek on release. A full width spans up to two minutes. Vertical scrolling stays available.
+- **Haptics** are optional. Use `gestures({ holdRate: 2, swipe: true, haptics: true })` for all three options.
 
 ## Show your own feedback
 
@@ -76,6 +79,10 @@ The ripple is `SeekFeedback`, which the plugin adds to the `overlay` [slot](/doc
 - Each tap of a double tap also reaches the idle plugin, so the controls toggle twice.
 - Taps more than 48px apart, measured across the player, are separate taps, and the second can start a new double tap.
 - A double tap does nothing when seeking isn't possible, such as during an [ad](/docs/v4/plugins/ads) or on a [live stream](/docs/v4/plugins/live) with no DVR window. There's no ripple, and `onSeek` isn't called.
+
+During a touch timeline drag, move more than 48 pixels above the starting point for one-fifth speed adjustments. The timeline works independently of the gestures plugin. Add [screen lock](/docs/v4/plugins/screen-lock) to protect playback from taps.
+
+Call `player.plugin(gestures).commands.setSeekStep(15)` to change the tap distance without remounting.
 
 ## API
 

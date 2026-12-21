@@ -2,7 +2,7 @@
 
 A composable, plugin-first React video player inspired by the iOS player.
 
-> **Version 4 is in development on this branch and isn't published yet.** The stable release is 3.x, documented in [`packages/core/README.md`](./packages/core/README.md) and maintained separately.
+Version 4 is available on [npm](https://www.npmjs.com/package/react-video-kit). See the [quick start](./packages/core/README.md) and [migration guide](https://react-video-kit.chaqchase.com/docs/v4/migration).
 
 ## Repository
 

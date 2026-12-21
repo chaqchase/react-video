@@ -1,4 +1,5 @@
 import { definePlugin } from "../../core/plugin";
+import type { SourceObject } from "../../core/types";
 import type { autoplay } from "../autoplay/index";
 import type { captions } from "../captions/index";
 
@@ -7,6 +8,15 @@ export interface PersistenceOptions {
   key?: string;
   /** Resume each video from where it was left. Defaults to true. */
   resume?: boolean;
+  /** Return false to restart, or resolve after showing a resume prompt. */
+  confirmResume?: (time: number, source: SourceObject) => boolean | Promise<boolean>;
+  /** Fall back to the local copy if an account read takes longer than this many milliseconds. */
+  progressTimeout?: number;
+  /** Optional account-backed progress. Return null to start over. */
+  progress?: {
+    read(source: SourceObject): Promise<number | null>;
+    write(source: SourceObject, seconds: number | null): Promise<void>;
+  };
   /** Remember volume, mute, speed, and caption language. Defaults to true. */
   preferences?: boolean;
   /** Where to store data. Defaults to localStorage. */
@@ -20,7 +30,9 @@ interface Preferences {
   captions: string | null;
 }
 
-/** Saved positions this close to the start or end aren't worth resuming. */
+const positionKey = (source: SourceObject) =>
+  source.id === undefined ? `position:${source.src}` : `position:id:${encodeURIComponent(source.id)}`;
+
 const MIN_RESUME_SECONDS = 5;
 const END_FRACTION = 0.95;
 const SAVE_EVERY_SECONDS = 5;
@@ -31,6 +43,11 @@ const SAVE_EVERY_SECONDS = 5;
  */
 export const persistence = definePlugin("persistence", (options: PersistenceOptions = {}) => {
   const { key = "rv", resume = true, preferences = true } = options;
+
+  let signal: AbortSignal | undefined;
+  const saveAccount = async (source: SourceObject, value: number | null) => {
+    try { await options.progress?.write(source, value); } catch { /* Keep the local copy. */ }
+  };
 
   // Storage can throw when blocked, full, or in a private window.
   const read = <Value>(name: string): Value | null => {
@@ -55,6 +72,7 @@ export const persistence = definePlugin("persistence", (options: PersistenceOpti
   return {
     // Captions has to exist first for the saved language to reach it.
     after: ["captions"],
+    source(_context, _source, scope) { signal = scope.signal; },
     setup(context, scope) {
       const captionsHandle = context.find<typeof captions>("captions");
       if (preferences) {
@@ -100,9 +118,12 @@ export const persistence = definePlugin("persistence", (options: PersistenceOpti
         if (!source || timeline.kind !== "vod" || duration <= 0) return;
         const time = context.clock.time();
         const finished = ended || time / duration >= END_FRACTION;
-        const name = `position:${source.src}`;
-        if (finished || time < MIN_RESUME_SECONDS) write(name, null);
-        else write(name, time);
+        const name = positionKey(source);
+        const value = finished || time < MIN_RESUME_SECONDS ? null : time;
+        write(name, value);
+        if (options.progress && (value !== null || finished)) {
+          void saveAccount(source, value);
+        }
       };
       scope.add(context.clock.bind(savePosition, () => SAVE_EVERY_SECONDS));
       // The clock stops on pause, and pagehide is the last chance to save.
@@ -110,10 +131,40 @@ export const persistence = definePlugin("persistence", (options: PersistenceOpti
       if (typeof window !== "undefined") scope.on(window, "pagehide", savePosition);
     },
     gates: {
-      load(request, next) {
+      async load(request, next) {
         if (!resume || request.startTime !== undefined) return next(request);
-        const time = read<number>(`position:${request.source.src}`);
-        return next(typeof time === "number" ? { ...request, startTime: time } : request);
+        const { source } = request;
+        let time = read<number>(positionKey(source));
+        const current = signal;
+        if (options.progress) {
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          let cancel: (() => void) | undefined;
+          try {
+            const fallback = new Promise<number | null>((resolve) => {
+              cancel = () => resolve(time);
+              timer = setTimeout(cancel, options.progressTimeout ?? 3000);
+              current?.addEventListener("abort", cancel, { once: true });
+            });
+            time = await Promise.race([options.progress.read(source), fallback]);
+          } catch { /* Use the local copy. */ }
+          finally {
+            clearTimeout(timer);
+            if (cancel) current?.removeEventListener("abort", cancel);
+          }
+        }
+        if (current?.aborted) return;
+        if (typeof time !== "number" || !Number.isFinite(time) || time < MIN_RESUME_SECONDS) return next(request);
+        if (options.confirmResume) {
+          let resume = false;
+          try { resume = await options.confirmResume(time, source); } catch { return next(request); }
+          if (current?.aborted) return;
+          if (!resume) {
+            write(positionKey(source), null);
+            void saveAccount(source, null);
+            return next(request);
+          }
+        }
+        return next({ ...request, startTime: time });
       },
     },
   };

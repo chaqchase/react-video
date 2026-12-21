@@ -22,6 +22,7 @@ export function ComposeTabs({ layers }: { layers: readonly ComposeLayer[] }) {
       <Segmented
         kind="tabs"
         label="Ways to use the player"
+        className="max-[380px]:w-full max-[380px]:[&>button]:flex-auto max-[380px]:[&>button]:px-1.5 max-[380px]:[&>button]:text-[13px]"
         panelId="compose-panel"
         options={layers.map(({ id, label }) => ({ value: id, label }))}
         value={active}

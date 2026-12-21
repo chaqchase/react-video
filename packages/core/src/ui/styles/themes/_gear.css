@@ -1,0 +1,9 @@
+@layer rv {
+  .rv-theme-bar [data-icon="gear"] {
+    display: inline;
+  }
+
+  .rv-theme-bar [data-icon="gear"] + path {
+    display: none;
+  }
+}

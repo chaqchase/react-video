@@ -1,5 +1,6 @@
 "use client";
 
+import type { playlist } from "../playlist/index";
 import { forwardRef } from "react";
 import { definePlugin } from "../../core/plugin";
 import { createNotice } from "../../lib/notice";
@@ -9,6 +10,10 @@ import { Button, type ButtonProps } from "../../react/primitives/button";
 export interface ShareOptions {
   /** The query parameter that holds the time. */
   param?: string;
+  /** Playlist item query parameter. Defaults to item. */
+  itemParam?: string;
+  /** Query parameter for a clip's stopping time. */
+  endParam?: string;
   /** The page to link to, instead of the current one. */
   url?: string;
 }
@@ -26,10 +31,10 @@ export function parseShareTime(value: string): number | null {
 
 /** Links to a moment in the video: it opens links at their time, and makes new ones. */
 export const share = definePlugin("share", (options: ShareOptions = {}) => {
-  const { param = "t", url } = options;
+  const { param = "t", itemParam = "item", endParam = "clipEnd", url } = options;
   let stopNotice = () => {};
   return {
-    after: ["persistence"],
+    after: ["persistence", "playlist"],
     state: () => ({
       /** The message on show, or null. */
       notice: null as "copied" | "failed" | null,
@@ -39,9 +44,19 @@ export const share = definePlugin("share", (options: ShareOptions = {}) => {
     commands(context) {
       const notice = createNotice<"copied" | "failed">((state) => context.set(state));
       stopNotice = notice.stop;
-      const link = (time = context.clock.time()) => {
+      const link = (time = context.clock.time(), end?: number) => {
         const target = new URL(url ?? window.location.href, window.location.href);
+        const queue = context.find<typeof playlist>("playlist")?.state();
+        if (queue && queue.items[queue.index]) {
+          target.searchParams.set(itemParam, queue.items[queue.index]?.id ?? String(queue.index));
+        }
         const whole = Math.floor(time);
+        target.searchParams.delete(endParam);
+        if (end !== undefined && Number.isFinite(end) && time >= 0 && end > time && !context.media().live) {
+          target.searchParams.set(param, String(time));
+          target.searchParams.set(endParam, String(end));
+          return target.href;
+        }
         // A live stream has no fixed moments, and the start needs no time at all.
         if (whole > 0 && !context.media().live) target.searchParams.set(param, String(whole));
         else target.searchParams.delete(param);
@@ -75,7 +90,16 @@ export const share = definePlugin("share", (options: ShareOptions = {}) => {
     },
     setup(context, scope) {
       scope.add(() => stopNotice());
-      const value = new URLSearchParams(window.location.search).get(param);
+      const params = new URLSearchParams(window.location.search);
+      const queue = context.find<typeof playlist>("playlist");
+      const item = params.get(itemParam);
+      if (queue && item !== null) {
+        const { items, index } = queue.state();
+        const selected = items.findIndex((entry, i) => (entry.id ?? String(i)) === item);
+        if (selected < 0) return;
+        if (selected !== index) queue.commands.select(selected, false);
+      }
+      const value = params.get(param);
       const time = value === null ? null : parseShareTime(value);
       if (time === null) return;
       let done = false;
@@ -83,7 +107,22 @@ export const share = definePlugin("share", (options: ShareOptions = {}) => {
         if (done || !(duration > 0)) return;
         done = true;
         // A link can outlive a longer cut of the video, and shouldn't open on its last frame.
-        if (time < duration) context.commands.seek(time);
+        if (time >= duration || !Number.isFinite(duration)) return;
+        context.commands.seek(time);
+        const end = Number(params.get(endParam));
+        if (end <= time || end > duration || !Number.isFinite(end)) return;
+        const source = context.media().source;
+        let active = true;
+        const stop = context.clock.bind((position) => {
+          if (!active || position < end || context.media().timeline.kind !== "vod") return;
+          active = false;
+          context.commands.pause();
+          queueMicrotask(() => stop());
+        }, () => 0.05);
+        scope.add(stop);
+        context.watch(scope, (media) => media.source, (current) => {
+          if (current !== source) stop();
+        });
       };
       context.watch(scope, (media) => media.duration, apply);
       apply(context.media().duration);

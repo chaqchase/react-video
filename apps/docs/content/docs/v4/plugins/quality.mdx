@@ -131,6 +131,23 @@ import { QualityMenu } from "react-video-kit/quality";
 - Levels reset with each new source.
 - The [analytics](/docs/v4/plugins/analytics) plugin reports each change as a `quality-change` event. The [persistence](/docs/v4/plugins/persistence) plugin doesn't remember the level.
 
+## Camera angles
+
+Use the progressive rendition switcher with time-aligned recordings of the same event. It carries the playback position and speed to the selected file. The switch waits for the new file to load. Each angle needs a unique label.
+
+```tsx
+const plugins = defaultPlugins({ quality: { label: "Camera" } });
+const src = { renditions: [
+  { label: "Wide", src: "/wide.mp4" },
+  { label: "Close-up", src: "/close.mp4" },
+] };
+<VideoPlayer src={src} plugins={plugins} />
+```
+
+## Bandwidth preferences
+
+Use `quality({ maxHeight: 720, remember: "profile:quality" })` to select a starting level after the provider reports its choices. The player chooses the highest known height up to the target or the lowest available height. This is a manual starting preference. It does not cap the initial download or later viewer choices. Choosing Auto clears the remembered height.
+
 ## API
 
 <PluginApi id="quality" />

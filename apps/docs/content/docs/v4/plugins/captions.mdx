@@ -5,6 +5,8 @@ description: Captions and subtitles drawn by the player, with a toggle and a men
 
 <PluginSummary id="captions" />
 
+When a wide video plays in a tall frame, the player keeps captions on the picture. If the lower black bar has at least 96 CSS pixels of space, Settings opens there and scrolls independently. Opening a submenu keeps the cue in place. The **Show at top** option follows the top edge of the picture.
+
 Adds a captions button to the controls and a **Captions** row to the settings menu, and draws the cues itself so you can style them. Press play in the demo. English is on from the start, in the colours set on the player. Switch to Arabic in the settings menu, or turn captions off with the button.
 
 <Demo slug="captions" />
@@ -33,18 +35,13 @@ const plugins = [
 
 Cues sit at the bottom of the video, and lift clear of the controls while those are showing. With the [idle](/docs/v4/plugins/idle) plugin, they drop back down when the controls hide.
 
-`defaultPlugins()` already includes `captions()`, and installing a plugin twice throws. To add tracks to the defaults, leave out the plain one:
+Pass tracks directly to the defaults. Add [caption appearance](/docs/v4/plugins/caption-style) for viewer controls.
 
 ```tsx
-import { captions, type CaptionTrack } from "react-video-kit/captions";
 import { defaultPlugins } from "react-video-kit/player";
 
-const tracks: CaptionTrack[] = [{ src: "/captions.en.vtt", language: "en", label: "English" }];
-
-const plugins = [
-  captions({ tracks }),
-  ...defaultPlugins().filter(({ name }) => name !== "captions"),
-];
+const tracks = [{ src: "/captions.en.vtt", language: "en", label: "English" }];
+const plugins = defaultPlugins({ captions: { tracks } });
 ```
 
 The menu also picks up `<track>` elements you pass yourself. Use these when you need an `id` or `default`:

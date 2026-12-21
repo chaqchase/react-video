@@ -12,6 +12,12 @@ const DOUBLE_TAP_PX = 48;
 export interface GesturesOptions {
   /** Seconds moved by a double tap. */
   seekStep?: number;
+  /** Hold to temporarily change speed while playing. */
+  holdRate?: number;
+  /** Swipe horizontally to preview and seek on release. */
+  swipe?: boolean;
+  /** Short vibration after a seek on supported devices. */
+  haptics?: boolean;
 }
 
 type SeekListener = (direction: -1 | 1, seconds: number) => void;
@@ -21,11 +27,15 @@ type SeekListener = (direction: -1 | 1, seconds: number) => void;
  * touch, the `idle` plugin handles single taps, and a double tap seeks.
  */
 export const gestures = definePlugin("gestures", (options: GesturesOptions = {}) => {
-  const { seekStep = 10 } = options;
+  let seekStep = options.seekStep ?? 10;
   const listeners = new Set<SeekListener>();
 
   return {
     commands: () => ({
+      /** Set the distance of future double taps without replacing the player. */
+      setSeekStep(seconds: number) {
+        if (Number.isFinite(seconds) && seconds > 0) seekStep = seconds;
+      },
       /** Listens for double-tap seeks, to show feedback. */
       onSeek(listener: SeekListener) {
         listeners.add(listener);
@@ -38,6 +48,30 @@ export const gestures = definePlugin("gestures", (options: GesturesOptions = {})
       const root = context.root();
       if (!root) return;
       let lastTap = { time: -Infinity, x: 0 };
+      let total = 0;
+      let origin = 0;
+      let target: number | null = null;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let prior: number | null = null;
+      const vibrate = () => {
+        if (options.haptics) navigator.vibrate?.(10);
+      };
+      const reset = () => {
+        clearTimeout(timer);
+        if (prior !== null) context.commands.setRate(prior);
+        prior = null;
+        target = null;
+        start = null;
+        delete root.dataset.gesture;
+      };
+      context.watch(scope, (media) => media.source, reset);
+      scope.on(root, "pointercancel", reset);
+      scope.on(window, "blur", reset);
+      scope.add(reset);
+      if (options.swipe) {
+        root.dataset.swipe = "";
+        scope.add(() => { delete root.dataset.swipe; });
+      }
       let lastPointer = "";
       let clickTimer: ReturnType<typeof setTimeout> | undefined;
       let start: { x: number; y: number } | null = null;
@@ -52,11 +86,52 @@ export const gestures = definePlugin("gestures", (options: GesturesOptions = {})
       };
 
       scope.on(root, "pointerdown", ((event: PointerEvent) => {
-        start = onVideo(event) ? { x: event.clientX, y: event.clientY } : null;
+        const multi = start !== null && event.pointerType === "touch";
+        reset();
+        if (multi || !onVideo(event) || event.button !== 0) return;
+        start = { x: event.clientX, y: event.clientY };
+        if (event.pointerType !== "touch") return;
+        origin = context.clock.time();
+        const rate = options.holdRate;
+        if (rate && rate > 0 && Number.isFinite(rate)) {
+          timer = setTimeout(() => {
+            const media = context.media();
+            if (media.paused || !media.capabilities.rate || context.isLocked("rate")) return;
+            prior = media.rate;
+            context.commands.setRate(rate);
+            root.dataset.gesture = rate + "×";
+            vibrate();
+          }, 400);
+        }
+      }) as EventListener);
+
+      scope.on(root, "pointermove", ((event: PointerEvent) => {
+        if (!start || event.pointerType !== "touch" || prior !== null) return;
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+        if (target === null && Math.hypot(dx, dy) < MOVE_TOLERANCE_PX) return;
+        clearTimeout(timer);
+        const { timeline, capabilities } = context.media();
+        if (!options.swipe || !capabilities.seek || context.isLocked("seek") ||
+            (target === null && Math.abs(dx) < Math.abs(dy))) return reset();
+        const width = Math.max(1, root.clientWidth);
+        const span = Math.min(120, timeline.end - timeline.start);
+        target = Math.max(timeline.start, Math.min(timeline.end, origin + dx / width * span));
+        const seconds = Math.round(target - origin);
+        root.dataset.gesture = (seconds > 0 ? "+" : "") + seconds + "s";
       }) as EventListener);
 
       scope.on(root, "pointerup", ((event: PointerEvent) => {
         lastPointer = event.pointerType;
+        clearTimeout(timer);
+        if (target !== null || prior !== null) {
+          if (target !== null && !context.isLocked("seek")) {
+            context.commands.seek(target);
+            vibrate();
+          }
+          reset();
+          return;
+        }
         if (!start || event.button !== 0 || !onVideo(event)) return;
         const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
         start = null;
@@ -66,13 +141,16 @@ export const gestures = definePlugin("gestures", (options: GesturesOptions = {})
           const now = performance.now();
           const close = Math.abs(event.clientX - lastTap.x) <= DOUBLE_TAP_PX;
           if (close && now - lastTap.time < DOUBLE_TAP_MS) {
-            lastTap = { time: -Infinity, x: 0 };
+            lastTap = { time: now, x: event.clientX };
             if (context.isLocked("seek") || !context.media().capabilities.seek) return;
             const { left, width } = root.getBoundingClientRect();
             const direction = event.clientX - left < width / 2 ? -1 : 1;
             context.commands.seek(context.clock.time() + direction * seekStep);
-            for (const listener of listeners) listener(direction, seekStep);
+            total = Math.sign(total) === direction ? total + direction * seekStep : direction * seekStep;
+            vibrate();
+            for (const listener of listeners) listener(direction, Math.abs(total));
           } else {
+            total = 0;
             lastTap = { time: now, x: event.clientX };
           }
           return;

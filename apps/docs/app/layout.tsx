@@ -8,7 +8,7 @@ import "./global.css";
 // Dark unless someone chose light. This runs before the first paint, so the page never flashes the wrong theme.
 const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}t=t==="light"?"light":"dark";var r=document.documentElement;r.classList.remove("dark","light");r.classList.add(t);r.style.colorScheme=t})();`;
 
-// The site's own typeface, so it reads the same on every system.
+// Use Geist where the Apple system face isn't available.
 const sans = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 

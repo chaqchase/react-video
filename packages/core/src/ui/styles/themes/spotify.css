@@ -169,12 +169,17 @@
     --rv-shown: 1;
   }
 
-  .rv-root.rv-theme-spotify [data-part="captions-toggle"][aria-pressed="true"] {
-    background: transparent;
+  .rv-root.rv-theme-spotify [data-part="captions-toggle"][aria-pressed="true"],
+  .rv-root.rv-theme-spotify [data-part="menu-radio-item"][data-checked] {
+    --rv-accent: #1ed760;
     color: #1ed760;
   }
 
   @container rv (min-width: 480px) {
+    .rv-root.rv-theme-spotify:not([data-controls="hidden"]):has([data-part="title"]) [data-part="captions"] {
+      transform: translateY(-140px);
+    }
+
     .rv-root.rv-theme-spotify [data-part="control-group"] [data-part="menu-content"] {
       bottom: calc(var(--rv-bar) + 34px);
     }

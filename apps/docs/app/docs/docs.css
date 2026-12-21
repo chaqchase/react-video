@@ -3,7 +3,7 @@
   --doc-text: #3a3a3c;
   --doc-panel: var(--site-code-bg);
   --doc-chip: rgb(0 0 0 / 0.055);
-  --doc-active: rgb(0 0 0 / 0.055);
+  --doc-active: var(--site-sun-soft);
   --doc-radius: 14px;
   display: grid;
   flex: 1;
@@ -15,7 +15,7 @@
 .dark .doc-shell {
   --doc-text: #d1d1d6;
   --doc-chip: rgb(255 255 255 / 0.085);
-  --doc-active: rgb(255 255 255 / 0.08);
+
 }
 
 /* Narrow screens: a bar under the nav names the page and opens the sheet. */
@@ -106,13 +106,13 @@ html:has(.doc-bar) {
 }
 @media (hover: hover) {
   .doc-nav-link:hover {
-    background: var(--doc-active);
+    background: var(--site-hover);
     color: var(--site-text);
   }
 }
 .doc-nav-link[aria-current] {
   background: var(--doc-active);
-  color: var(--site-text);
+  color: var(--site-sun);
   font-weight: 500;
 }
 
@@ -221,7 +221,7 @@ html:has(.doc-bar) {
   text-wrap: balance;
 }
 .doc-description {
-  margin: 12px 0 36px;
+  margin: 12px 0 28px;
   color: var(--site-dim);
   font-size: 18px;
   line-height: 1.4;
@@ -256,8 +256,9 @@ html:has(.doc-bar) {
   position: absolute;
   inset-inline-start: -1px;
   top: 0;
-  width: 1px;
-  background: var(--site-text);
+  width: 2px;
+  border-radius: 2px;
+  background: var(--site-sun);
   opacity: 0;
 }
 .doc-toc-marker[data-ready="true"] {
@@ -286,7 +287,7 @@ html:has(.doc-bar) {
   }
 }
 .doc-toc-list a[aria-current] {
-  color: var(--site-text);
+  color: var(--site-sun);
 }
 .doc-toc-inline {
   margin-bottom: 28px;
@@ -529,10 +530,17 @@ html:has(.doc-bar) {
   padding: 4px 6px 4px 8px;
   border-radius: 999px;
   color: var(--site-dim);
-  transition: color 120ms var(--ease-rv);
+  transition: background 160ms var(--ease-rv), color 160ms var(--ease-rv);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .doc-open svg {
+    transition: translate 180ms var(--ease-rv);
+  }
+  .doc-open:hover svg { translate: 2px 0; }
 }
 @media (hover: hover) {
   .doc-open:hover {
+    background: var(--site-hover);
     color: var(--site-text);
   }
 }
@@ -559,6 +567,15 @@ html:has(.doc-bar) {
   border: 1px solid var(--site-code-line);
   border-radius: var(--doc-radius);
   background: var(--doc-panel);
+}
+@media (max-width: 639px) {
+  .doc-import code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    font-size: 12px;
+    line-height: 1.6;
+  }
 }
 .doc-signature {
   margin-block: 12px;
@@ -751,34 +768,6 @@ html:has(.doc-bar) {
   font-size: 13px;
   line-height: 1.5;
 }
-/* Examples keep their markup plain, since people copy it, and the page dresses their controls. */
-.doc-demo button:not(.rv-root *, .btn, [data-part]) {
-  height: 30px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--doc-chip);
-  color: var(--site-text);
-  font-size: 13px;
-  text-decoration: none;
-  transition:
-    background-color 140ms var(--ease-rv),
-    color 140ms var(--ease-rv),
-    transform 120ms var(--ease-rv);
-}
-.doc-demo button:not(.rv-root *, .btn, [data-part]):active {
-  transform: scale(0.96);
-}
-@media (hover: hover) {
-  .doc-demo button:not(.rv-root *, .btn, [data-part]):hover {
-    background: var(--site-sunken);
-  }
-}
-.doc-demo button[aria-pressed="true"]:not(.rv-root *, .btn, [data-part]) {
-  background: var(--site-thumb);
-  color: var(--site-text);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .doc-demo[data-switched]:not([hidden]),
   .doc-demo-code:not([hidden]) {
@@ -791,4 +780,38 @@ html:has(.doc-bar) {
   .doc-disclosure::details-content {
     transition: none;
   }
+}
+
+/* Let the expanded player use the page width without clipping it to the demo card. */
+.doc-shell:has(.doc-demo:not([hidden]) .rv-root[data-theater]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.doc-shell:has(.doc-demo:not([hidden]) .rv-root[data-theater]) .doc-page {
+  grid-template-columns: minmax(0, 1fr);
+}
+.doc-shell:has(.doc-demo:not([hidden]) .rv-root[data-theater]) :is(.doc-sidebar, .doc-toc) {
+  display: none;
+}
+.doc-panel:has(.doc-demo:not([hidden]) .rv-root[data-theater]) {
+  overflow: visible;
+}
+.doc-demo .rv-root[data-theater] {
+  max-height: min(85dvh, 100dvh - 116px);
+}
+
+.doc-swatch {
+  appearance: none;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--site-line-strong);
+  cursor: pointer;
+  flex: none;
+}
+.doc-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.doc-swatch::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.doc-swatch::-moz-color-swatch { border: 0; border-radius: 50%; }
+.doc-panel:has(.doc-demo) {
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.03), 0 8px 24px rgb(0 0 0 / 0.04);
 }

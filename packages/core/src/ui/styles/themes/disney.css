@@ -3,6 +3,7 @@
  * timeline, the two times under its ends, and the volume and fullscreen off to the side.
  */
 @import "./_bar.css";
+@import "./_subtitles.css";
 
 @layer rv {
   .rv-root.rv-theme-disney {
@@ -22,6 +23,11 @@
     --rv-bar-track: 2px;
     --rv-bar-track-active: 4px;
     --rv-bar-play-order: 0;
+  }
+
+  .rv-root.rv-theme-disney [data-part="menu-radio-item"][data-checked] {
+    background: #ffffff18;
+    font-weight: 600;
   }
 
   .rv-root.rv-theme-disney [data-part="controls"] {

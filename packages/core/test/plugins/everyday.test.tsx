@@ -420,12 +420,40 @@ describe("quality", () => {
     ],
   };
 
+  it("restores a preferred resolution and honors a smaller starting target", async () => {
+    const remember = "test-resolution";
+    const first = await mounted({ src: renditions, plugins: [quality({ remember })] });
+    first.player.plugin(quality).commands.select("1080p");
+    await settle();
+    const next = await mounted({ src: renditions, plugins: [quality({ remember })] });
+    expect(next.media().quality.active).toBe("1080p");
+    const small = await mounted({ src: { ...renditions, initial: 1 }, plugins: [quality({ remember, maxHeight: 720 })] });
+    expect(small.media().quality.active).toBe("480p");
+    localStorage.removeItem(remember);
+  });
+
   it("offers levels only for sources with renditions", async () => {
     const { media } = await mounted({ src: renditions, plugins: [quality()] });
     expect(media().qualities.map(({ label }) => label)).toEqual(["480p", "1080p"]);
     const plain = await mounted({ plugins: [quality()] });
     expect(plain.media().provider).toBe("native");
     expect(plain.media().qualities).toEqual([]);
+  });
+
+  it("keeps time and rate when cancelling a camera change mid-load", async () => {
+    const src = { renditions: [{ src: "/wide.mp4", label: "Wide" }, { src: "/close.mp4", label: "Close" }] };
+    const { player, video, media } = await mounted({ src, plugins: [quality({ label: "Camera" })] });
+    await player.commands.play();
+    player.commands.setRate(1.5);
+    advance(video, 12);
+    const time = video.currentTime;
+    player.plugin(quality).commands.select("Close");
+    player.plugin(quality).commands.select("Wide");
+    await settle();
+    expect(video.src).toContain("/wide.mp4");
+    expect(video.currentTime).toBe(time);
+    expect(video.playbackRate).toBe(1.5);
+    expect(media().paused).toBe(false);
   });
 
   it("switches level without losing position", async () => {
@@ -488,6 +516,16 @@ describe("audio-tracks", () => {
     { id: "en", label: "English", language: "en", kind: "main", enabled: true },
     { id: "fr", label: "Français", language: "fr", kind: "translation", enabled: false },
   ];
+  it("restores the chosen language on a new stream", async () => {
+    const list = fakeList<(ReturnType<typeof tracks>)[number]>([]);
+    const { media } = await mounted({ plugins: [audioTracks({ language: "fr" })] }, (video) => {
+      Object.defineProperty(video, "audioTracks", { value: list });
+    });
+    for (const item of tracks()) list.add(item);
+    await settle();
+    expect(media().audioTrack).toBe("fr");
+  });
+
   it("reads native tracks, and selecting one enables only it", async () => {
     const items = tracks();
     const list = fakeList<(typeof items)[number]>([]);
@@ -964,6 +1002,49 @@ describe("persistence", () => {
     };
   };
 
+  it("allows a viewer to restart or resume account progress", async () => {
+    const progress = { read: vi.fn(async () => 28), write: vi.fn(async () => {}) };
+    for (const resume of [true, false]) {
+      const confirmResume = vi.fn(async () => resume);
+      const { video } = await mounted({ plugins: [persistence({ progress, confirmResume })] });
+      expect(confirmResume).toHaveBeenCalledWith(28, expect.objectContaining({ src: "/video.mp4" }));
+      expect(video.currentTime).toBe(resume ? 28 : 0);
+    }
+  });
+
+  it("falls back to local progress if the account service stalls", async () => {
+    const storage = memory();
+    storage.values.set("rv:position:/video.mp4", "23");
+    const progress = { read: () => new Promise<number | null>(() => {}), write: async () => {} };
+    vi.useFakeTimers();
+    const { video } = await mounted({ plugins: [persistence({ storage, progress, progressTimeout: 500 })] });
+    await vi.advanceTimersByTimeAsync(499);
+    expect(video.currentTime).toBe(0);
+    await vi.advanceTimersByTimeAsync(1);
+    await settle();
+    expect(video.currentTime).toBe(23);
+  });
+
+  it("discards a late resume decision after navigation", async () => {
+    const storage = memory();
+    storage.values.set("rv:position:/video.mp4", "23");
+    let decline = () => {};
+    const confirmResume = () => new Promise<boolean>((resolve) => { decline = () => resolve(false); });
+    const { player, video } = await mounted({ plugins: [persistence({ storage, confirmResume })] });
+    player.commands.setSource("/other.mp4");
+    decline();
+    await settle();
+    expect(video.src).toContain("/other.mp4");
+    expect(storage.values.get("rv:position:/video.mp4")).toBe("23");
+  });
+
+  it("resumes an expiring URL by content ID", async () => {
+    const storage = memory();
+    storage.values.set("rv:position:id:lesson", "33");
+    const { video } = await mounted({ src: { id: "lesson", src: "/video.mp4?new" }, plugins: [persistence({ storage })] });
+    expect(video.currentTime).toBe(33);
+  });
+
   it("restores preferences after hydration, not before", async () => {
     const storage = memory();
     storage.values.set(
@@ -1282,6 +1363,39 @@ describe("i18n", () => {
 });
 
 describe("autoplay", () => {
+  it("pauses only the previous member of the group", async () => {
+    const first = await mounted({ plugins: [autoplay({ group: "feed" })] });
+    const second = await mounted({ plugins: [autoplay({ group: "feed" })] });
+    expect(first.media().paused).toBe(true);
+    expect(second.media().paused).toBe(false);
+  });
+
+  it("starts on visibility and respects manual pauses", async () => {
+    let show = (_ratio: number) => {};
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: (entries: object[]) => void) {
+        show = (ratio) => callback([{ isIntersecting: ratio > 0, intersectionRatio: ratio }]);
+      }
+      observe() {}
+      disconnect() {}
+    });
+    const { media, player } = await mounted({ plugins: [autoplay({ visibility: 0.6 })] });
+    expect(media().paused).toBe(true);
+    show(0.8);
+    await settle();
+    expect(media().paused).toBe(false);
+    show(0.3);
+    await settle();
+    expect(media().paused).toBe(true);
+    show(1);
+    await settle();
+    expect(media().paused).toBe(false);
+    player.commands.pause();
+    show(0);
+    show(1);
+    await settle();
+    expect(media().paused).toBe(true);
+  });
   it("waits for viewers who prefer reduced motion, unless told otherwise", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduced-motion") }));
     const calm = await mounted({ src: "/a.mp4", plugins: [autoplay()] });
@@ -1389,6 +1503,18 @@ describe("recovery", () => {
     video.dispatchEvent(new Event("error"));
     Reflect.deleteProperty(video, "error");
   };
+
+  it("renews a signed URL only when retrying", async () => {
+    const renew = vi.fn(async () => "/fresh.mp4");
+    const { video } = await mounted({ plugins: [recovery({ renew })] });
+    expect(renew).not.toHaveBeenCalled();
+    fail(video);
+    await settle();
+    await vi.advanceTimersByTimeAsync(1000);
+    await settle();
+    expect(renew).toHaveBeenCalledTimes(1);
+    expect(video.src).toContain("/fresh.mp4");
+  });
 
   it("retries a network failure with growing delays, from the same position", async () => {
     const { player, video } = await mounted({ plugins: [recovery()] });

@@ -4,9 +4,17 @@ import AdsEmpty from "./ads-empty";
 import AdsWrapper from "./ads-wrapper";
 import Airplay from "./airplay";
 import Analytics from "./analytics";
+import AudioExample from "./audio";
 import Autoplay from "./autoplay";
 import Basic from "./basic";
+import Bookmarks from "./bookmarks";
+import Annotations from "./annotations";
+import ScreenLock from "./screen-lock";
+import Theater from "./theater";
+import Embeds from "./embeds";
+import Lesson from "./lesson";
 import Captions from "./captions";
+import Compat from "./compat";
 import Chapters from "./chapters";
 import Chromecast from "./chromecast";
 import ComposeHeadless from "./compose-headless";
@@ -87,6 +95,14 @@ export const examples: Example[] = [
   { slug: "compose-headless", title: "A headless player", Component: ComposeHeadless },
   { slug: "speed", title: "Speed menu", Component: Speed },
   { slug: "quality", title: "Quality menu", Component: Quality },
+  { slug: "bookmarks", title: "Bookmarks", Component: Bookmarks },
+  { slug: "annotations", title: "Timed annotations", Component: Annotations },
+  { slug: "screen-lock", title: "Screen lock", Component: ScreenLock },
+  { slug: "theater", title: "Theater mode", Component: Theater },
+  { slug: "embeds", title: "YouTube and Vimeo", Component: Embeds },
+  { slug: "compat", title: "Legacy playback clock", Component: Compat },
+  { slug: "audio", title: "Audio player", Component: AudioExample },
+  { slug: "lesson", title: "Lesson with bookmarks and transcript search", Component: Lesson },
   { slug: "captions", title: "Captions and subtitles", Component: Captions },
   { slug: "chapters", title: "Chapters", Component: Chapters },
   { slug: "thumbnails", title: "Timeline thumbnails", Component: Thumbnails },

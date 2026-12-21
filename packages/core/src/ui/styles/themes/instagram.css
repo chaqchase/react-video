@@ -12,6 +12,11 @@
     --rv-icon-size: 24px;
   }
 
+  .rv-root.rv-theme-instagram [data-part="menu-back"] {
+    border-bottom: 1px solid #ffffff24;
+    border-radius: 0;
+  }
+
   .rv-root.rv-theme-instagram [data-part="title-eyebrow"] {
     font-size: 13px;
     font-weight: 600;

@@ -14,7 +14,7 @@
     "media": "node scripts/gen-media.mjs",
     "test:e2e": "playwright test",
     "data": "node scripts/gen-data.mjs",
-    "check": "node scripts/gen-data.mjs --check && node scripts/check-docs.mjs"
+    "check": "node scripts/gen-data.mjs --check && node scripts/check-docs.mjs && node scripts/check-player-code.mjs && node scripts/check-demo-media.mjs"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.4.0",

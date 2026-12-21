@@ -1,5 +1,6 @@
 /* After Udemy's course player: a purple timeline over a dense row built for studying, with the time in bold. */
 @import "./_bar.css";
+@import "./_gear.css";
 
 @layer rv {
   .rv-root.rv-theme-udemy {
@@ -101,7 +102,6 @@
   .rv-root.rv-theme-udemy [data-part="captions-toggle"][aria-pressed="true"] {
     background: transparent;
     color: var(--rv-foreground);
-    box-shadow: inset 0 -3px 0 -1px var(--rv-accent);
   }
 
   .rv-root.rv-theme-udemy [data-part="menu-content"] {

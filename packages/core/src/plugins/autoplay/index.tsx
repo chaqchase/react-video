@@ -7,7 +7,13 @@ import { useCommands, useLabel, useVideoState } from "../../react/hooks";
 import { Button } from "../../react/primitives/button";
 import { useFocusFallback } from "../../react/primitives/focus-fallback";
 
+const groups = new Map<string, () => void>();
+
 export interface AutoplayOptions {
+  /** Only play while at least this fraction is visible, from 0 to 1. */
+  visibility?: number;
+  /** Pause the previous player in this group when playback begins. */
+  group?: string;
   /** Try again muted when the browser refuses sound. Defaults to true. */
   muted?: boolean;
   /** Start even for viewers who prefer reduced motion. Defaults to false. */
@@ -33,17 +39,37 @@ export const autoplay = definePlugin("autoplay", (options: AutoplayOptions = {})
     },
   }),
   setup(context, scope) {
+    const group = options.group;
+    if (group) {
+      const pause = () => context.commands.pause();
+      context.watch(scope, (media) => media.paused, (paused) => {
+        if (!paused) {
+          const previous = groups.get(group);
+          groups.set(group, pause);
+          if (previous !== pause) previous?.();
+        }
+      });
+      scope.add(() => {
+        if (groups.get(group) === pause) groups.delete(group);
+      });
+    }
     context.watch(scope, (media) => media.muted, (muted) => {
       if (!muted) context.set({ mutedFallback: false });
     });
   },
   source(context, _source, scope) {
     let attempted = false;
-    context.watch(
-      scope,
-      (media) => media.status,
-      async (status) => {
-        if (status !== "ready" || attempted) return;
+    const root = context.root();
+    const observe = options.visibility !== undefined && typeof IntersectionObserver !== "undefined";
+    let visible = !observe;
+    let resume = false;
+    let pending = false;
+    const eligible = () => visible && (!observe || !document.hidden);
+    const play = async () => {
+      if (pending || !eligible() || context.media().status !== "ready" || attempted && !resume) return;
+      pending = true;
+      try {
+        resume = false;
         attempted = true;
         const calm =
           !options.ignoreReducedMotion &&
@@ -51,6 +77,7 @@ export const autoplay = definePlugin("autoplay", (options: AutoplayOptions = {})
           matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (calm) return;
         if (await context.commands.play()) return;
+        if (!eligible()) return;
         const refused = context.media().playRejected === "NotAllowedError";
         if (scope.signal.aborted || !refused || options.muted === false) return;
         const wasMuted = context.media().muted;
@@ -58,10 +85,37 @@ export const autoplay = definePlugin("autoplay", (options: AutoplayOptions = {})
         context.set({ mutedFallback: !wasMuted });
         context.commands.setMuted(true);
         if (await context.commands.play()) return;
+        if (scope.signal.aborted) return;
         context.commands.setMuted(wasMuted);
         context.set({ mutedFallback: false });
+      } finally {
+        pending = false;
+        if (!scope.signal.aborted && !eligible() && !context.media().paused) {
+          resume = true;
+          context.commands.pause();
+        }
       }
-    );
+    };
+    const update = () => {
+      if (eligible()) void play();
+      else if (!context.media().paused && !context.media().ended) {
+        resume = true;
+        context.commands.pause();
+      }
+    };
+    if (observe && root) {
+      const threshold = Math.max(0, Math.min(1, options.visibility ?? 0));
+      const observer = new IntersectionObserver((entries) => {
+        const entry = entries.at(-1);
+        if (!entry || scope.signal.aborted) return;
+        visible = entry.isIntersecting && entry.intersectionRatio >= threshold;
+        update();
+      }, { threshold });
+      observer.observe(root);
+      scope.add(() => observer.disconnect());
+      scope.on(document, "visibilitychange", update);
+    }
+    context.watch(scope, (media) => media.status, update);
   },
   slots: { overlay: UnmuteChip },
 }));

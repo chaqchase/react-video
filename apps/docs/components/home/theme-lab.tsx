@@ -1,5 +1,7 @@
 "use client";
 
+import { Range } from "@/components/site/range";
+
 import { useMemo, useState, type CSSProperties } from "react";
 import { VideoPlayer } from "react-video-kit/player";
 import { Eyebrow, SectionLead, SectionTitle } from "@/components/site/eyebrow";
@@ -20,13 +22,12 @@ function Slider({ label, value, min, max, unit, onChange }: { label: string; val
           {unit}
         </span>
       </span>
-      <input
-        type="range"
+      <Range
         min={min}
         max={max}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="site-range mt-1.5 w-full"
+        className="mt-1.5 w-full"
       />
     </label>
   );
@@ -70,7 +71,7 @@ export function ThemeLab() {
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
           <VideoPlayer
             src="/media/sample-720.mp4"
-            poster="/media/poster.jpg"
+            poster="/media/poster-theme.jpg"
             plugins={plugins}
             load="visible"
             title="View From A Blue Moon"

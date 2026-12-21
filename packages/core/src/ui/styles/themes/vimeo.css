@@ -3,13 +3,15 @@
  * beside it holding a 4px timeline and 24px buttons, 8px from the edges.
  */
 @import "./_bar.css";
+@import "./_gear.css";
 
 @layer rv {
   .rv-root.rv-theme-vimeo {
     --rv-accent: #00adef;
     --rv-focus: #00adef;
     --rv-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    --rv-glass-strong: rgb(0 0 0 / 0.9);
+    --rv-glass-strong: #101010;
+    --rv-menu-width: 210px;
     --rv-glass-hover: rgb(255 255 255 / 0.16);
     --rv-track: rgb(255 255 255 / 0.3);
     --rv-buffered: rgb(255 255 255 / 0.4);
@@ -107,6 +109,20 @@
   .rv-root.rv-theme-vimeo [data-part="captions-toggle"][aria-pressed="true"] {
     background: transparent;
     color: var(--rv-accent);
+  }
+
+  .rv-root.rv-theme-vimeo [data-part="menu-back"] {
+    margin: 0;
+    padding-inline: 14px;
+    border-bottom: 1px solid #ffffff30;
+  }
+
+  .rv-root.rv-theme-vimeo :is([data-checked], [data-part="menu-trigger"][aria-expanded="true"]) {
+    color: var(--rv-accent);
+  }
+
+  .rv-root.rv-theme-vimeo:not([data-controls="hidden"]) [data-part="captions"] {
+    transform: translateY(-48px);
   }
 
   @container rv (max-width: 479px) {

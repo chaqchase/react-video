@@ -51,10 +51,15 @@ test("on a small player the settings menu is a sheet, and a long list scrolls in
   const menu = page.locator('[data-part="menu-content"]');
   await expect(menu).toHaveCSS("opacity", "1");
   const player = (await page.locator(root).boundingBox())!;
-  const sheet = (await menu.boundingBox())!;
-  expect(sheet.x).toBeCloseTo(player.x + 8, 0);
-  expect(sheet.width).toBeCloseTo(player.width - 16, 0);
-  expect(sheet.y + sheet.height).toBeCloseTo(player.y + player.height - 8, 0);
+  // Opacity and the entrance transform can finish on different frames.
+  await expect.poll(async () => {
+    const sheet = (await menu.boundingBox())!;
+    return Math.max(
+      Math.abs(sheet.x - player.x - 8),
+      Math.abs(sheet.width - player.width + 16),
+      Math.abs(sheet.y + sheet.height - player.y - player.height + 8)
+    );
+  }).toBeLessThan(0.5);
 
   await page.locator('[data-menu="speed"]').click();
   // The list is taller than this player, so its last row only appears once scrolled to.

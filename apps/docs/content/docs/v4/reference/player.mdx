@@ -6,3 +6,24 @@ description: The exports of react-video-kit/player.
 Read [Ready-made player](/docs/v4/composition/player) to see how to use these.
 
 <ApiEntry entry="react-video-kit/player" />
+
+## Audio player
+
+Use an audio source for a compact player with play, seek, time and mute. It shares the media engine and player ref. Video files still download their picture data. Choose plugins without visual slots, such as persistence or Media Session.
+
+```tsx
+import { AudioPlayer } from "react-video-kit/audio";
+import "react-video-kit/styles.css";
+
+<AudioPlayer src="/episode.mp3" aria-label="Episode one" />
+```
+
+This demo plays the audio track of the sample video.
+
+<Demo slug="audio" />
+
+<ApiEntry entry="react-video-kit/audio" />
+
+## Presets
+
+<ApiEntry entry="react-video-kit/presets" />

@@ -66,8 +66,15 @@ interface CastGlobals {
       AutoJoinPolicy: { ORIGIN_SCOPED: string };
       media: {
         DEFAULT_MEDIA_RECEIVER_APP_ID: string;
-        MediaInfo: new (src: string, type: string) => { metadata?: unknown };
-        LoadRequest: new (media: unknown) => { currentTime?: number; autoplay?: boolean };
+        MediaInfo: new (src: string, type: string) => { metadata?: unknown; tracks?: unknown[] };
+        Track: new (id: number, type: string) => {
+          trackContentId?: string; trackContentType?: string; name?: string; language?: string; subtype?: string;
+        };
+        TrackType: { TEXT: string };
+        TextTrackType: { SUBTITLES: string };
+        LoadRequest: new (media: unknown) => {
+          currentTime?: number; autoplay?: boolean; activeTrackIds?: number[]; playbackRate?: number; customData?: object;
+        };
         GenericMediaMetadata: new () => { title?: string };
       };
     };
@@ -134,7 +141,9 @@ class CastProvider implements Provider {
 
   constructor(
     private readonly session: CastSession,
-    private readonly title: string | undefined
+    private readonly title: string | undefined,
+    private readonly options: ChromecastOptions,
+    private readonly rate: number
   ) {
     const { framework } = castGlobals().cast;
     this.player = new framework.RemotePlayer();
@@ -164,7 +173,25 @@ class CastProvider implements Provider {
       metadata.title = this.title;
       info.metadata = metadata;
     }
+    const captions = this.options.subtitles?.(source);
+    if (captions?.length) {
+      info.tracks = captions.map((item, index) => {
+        const track = new media.Track(index + 1, media.TrackType.TEXT);
+        track.trackContentId = new URL(item.src, location.href).href;
+        track.trackContentType = "text/vtt";
+        track.name = item.label;
+        track.language = item.language;
+        track.subtype = media.TextTrackType.SUBTITLES;
+        return track;
+      });
+    }
     const request = new media.LoadRequest(info);
+    const active = captions?.findIndex((item) => item.active) ?? -1;
+    if (active >= 0) request.activeTrackIds = [active + 1];
+    if (this.options.sendRate) request.playbackRate = this.rate;
+    if (this.options.receiverId && this.options.customData) {
+      request.customData = this.options.customData(source);
+    }
     if (startTime !== undefined) request.currentTime = startTime;
     request.autoplay = true;
     await this.session.loadMedia(request);
@@ -211,6 +238,14 @@ class CastProvider implements Provider {
 }
 
 export interface ChromecastOptions {
+  /** Public WebVTT tracks accessible to the receiver. */
+  subtitles?: (source: SourceObject) => readonly {
+    src: string; language: string; label: string; active?: boolean;
+  }[];
+  /** Request the current rate at handoff, if supported by the receiver. */
+  sendRate?: boolean;
+  /** App-specific metadata for a custom receiver. */
+  customData?: (source: SourceObject) => object;
   /** A custom receiver's ID. Defaults to Google's default receiver. */
   receiverId?: string;
   /** Where to load the Cast SDK from. */
@@ -222,7 +257,7 @@ export interface ChromecastOptions {
 /**
  * Sends playback to a Chromecast. The Cast SDK loads at runtime in Chromium browsers,
  * and the receiver then acts as the top provider. The default receiver can't play
- * DRM content, and captions stay on this device.
+ * DRM content, and subtitles must be explicitly supplied.
  */
 export const chromecast = definePlugin("chromecast", (options: ChromecastOptions = {}) => {
   let release: (() => void) | null = null;
@@ -266,7 +301,7 @@ export const chromecast = definePlugin("chromecast", (options: ChromecastOptions
         const { source } = context.media();
         const startTime = context.clock.time();
         context.commands.pause();
-        const provider = new CastProvider(current, titleOf(source));
+        const provider = new CastProvider(current, titleOf(source), options, context.media().rate);
         release = context.pushProvider(provider);
         context.set({ active: true, device: current.getCastDevice().friendlyName ?? null });
         if (source) {
@@ -332,7 +367,7 @@ export const chromecast = definePlugin("chromecast", (options: ChromecastOptions
       load(request, next, context) {
         if (!session) return next(request);
         const current = session;
-        const provider = new CastProvider(current, titleOf(request.source));
+        const provider = new CastProvider(current, titleOf(request.source), options, context.media().rate);
         release = context.pushProvider(provider);
         void provider.load(request).catch((error: unknown) => {
           context.error(castError("cast-load", "The receiver couldn't load the video.", error));

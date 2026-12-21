@@ -1,5 +1,6 @@
 /* After Twitch's player: a purple timeline between its two times, over 32px round buttons. */
 @import "./_bar.css";
+@import "./_gear.css";
 
 @layer rv {
   .rv-root.rv-theme-twitch {
@@ -14,6 +15,7 @@
     --rv-buffered: rgb(255 255 255 / 0.5);
     --rv-radius: 0;
     --rv-menu-radius: 6px;
+    --rv-menu-width: 260px;
     --rv-control-size: 32px;
     --rv-icon-size: 20px;
     --rv-inset: 10px;
@@ -117,6 +119,15 @@
 
   .rv-root.rv-theme-twitch [data-part="live"]::before {
     display: none;
+  }
+
+  .rv-root.rv-theme-twitch [data-part="menu-back"] {
+    border-bottom: 1px solid #ffffff24;
+  }
+
+  .rv-root.rv-theme-twitch [data-part="menu-back"] [data-part="menu-item-label"] {
+    text-align: center;
+    padding-inline-end: 16px;
   }
 
   .rv-root.rv-theme-twitch [data-part="menu-content"] {

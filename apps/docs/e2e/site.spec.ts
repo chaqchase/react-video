@@ -156,6 +156,62 @@ test.describe("playground", () => {
     await expect(code(page)).toContainText(".m3u8");
   });
 
+  test("filters the plugin list and explains dependencies", async ({ page }) => {
+    await page.goto("/playground?p=");
+    await page.getByRole("radio", { name: "Plugins", exact: true }).click();
+    const search = page.getByRole("searchbox", { name: "Search plugins" });
+    await expect(search).toBeInViewport();
+    await search.fill("episodes");
+    await expect(page.getByRole("switch", { name: "Speed" })).toHaveCount(0);
+    await page.getByRole("switch", { name: "Episodes" }).click();
+    await search.clear();
+    await page.getByRole("button", { name: "2 enabled" }).click();
+    const playlist = page.getByRole("switch", { name: "Playlist" });
+    await expect(playlist).toBeChecked();
+    await expect(playlist).toBeDisabled();
+    await expect(page.getByText("Required by Episodes")).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Plugins and options" }).getByRole("switch")).toHaveCount(2);
+  });
+
+  test("the theme menu supports keyboard selection and dismissal", async ({ page }) => {
+    await page.goto("/playground");
+    const theme = page.getByRole("combobox", { name: "Player theme" });
+    await theme.press("Enter");
+    await expect(page.getByRole("option")).toHaveCount(14);
+    await expect(page.getByRole("option", { name: "Apple TV" })).toHaveAttribute("aria-selected", "true");
+    await theme.press("ArrowDown");
+    await theme.press("Escape");
+    await expect(theme).toContainText("Apple TV");
+    await expect(theme).toHaveAttribute("aria-expanded", "false");
+    await theme.press("n");
+    await theme.press("Enter");
+    await expect(theme).toContainText("Netflix");
+    await expect(theme).toBeFocused();
+    await expect(page).toHaveURL(/t=netflix/);
+    await theme.click();
+    await page.getByRole("heading", { name: "Appearance" }).click();
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+  });
+
+  test("keeps the player on screen while editing and reading code on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/playground");
+    const player = page.locator(".rv-root");
+    await expect(player).toBeInViewport({ ratio: 0.99 });
+    await page.getByRole("combobox", { name: "Player theme" }).click();
+    await page.getByRole("option", { name: "TikTok" }).click();
+    await expect(page.getByRole("radio", { name: "Vertical" })).toBeChecked();
+    await expect(player).toBeInViewport({ ratio: 0.99 });
+    await page.getByRole("button", { name: "View code" }).click();
+    await expect(code(page)).toBeVisible();
+    await expect(code(page)).toContainText("rv-theme-tiktok");
+    await expect(player).toBeInViewport({ ratio: 0.99 });
+    await page.getByRole("tab", { name: "styles.css" }).click();
+    await expect(page.getByRole("button", { name: "Copy styles" })).toBeVisible();
+    await page.getByRole("button", { name: "Hide code" }).click();
+    await expect(page.getByRole("combobox", { name: "Player theme" })).toContainText("TikTok");
+  });
+
   test("a shared link reproduces the player", async ({ page }) => {
     await page.goto("/playground");
     await page.getByRole("radio", { name: "Minimal" }).click();
@@ -345,4 +401,55 @@ test.describe("tokens", () => {
       await expect.poll(size).toBeGreaterThan(before * 1.4);
     });
   }
+});
+
+test("reduced motion keeps the hero still and keyboard navigation snaps to the selected frame", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("#intro .site-wrap")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".hero-stage")).toHaveCSS("animation-name", "none");
+  await page.goto("/playground", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".rv-root")).toHaveAttribute("data-status", "ready");
+  const frames = page.getByRole("radiogroup", { name: "Frame aspect" });
+  const first = frames.getByRole("radio").first();
+  const last = frames.getByRole("radio").last();
+  await first.press("End");
+  await expect(last).toBeChecked();
+  await expect(last).toBeFocused();
+  await last.press("Home");
+  await expect(first).toBeChecked();
+  await expect(first).toBeFocused();
+});
+
+test("every composition tab fits the control on a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  const tabs = page.getByRole("tablist", { name: "Ways to use the player" });
+  await tabs.scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.fonts.ready);
+  for (const tab of await tabs.getByRole("tab").all()) {
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    expect(await tabs.evaluate((group) => group.scrollWidth <= group.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+});
+
+test("gallery filters and selection totals fit narrow screens", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/plugins");
+  const filters = page.getByRole("radiogroup", { name: "Filter by group" });
+  await filters.scrollIntoViewIfNeeded();
+  await expect(filters.getByRole("radio", { name: "Casting" })).toBeInViewport({ ratio: 1 });
+  await filters.getByRole("radio", { name: "Casting" }).click();
+  await page.getByRole("button", { name: "Add AirPlay to your player" }).click();
+  await page.getByRole("button", { name: "Add Chromecast to your player" }).click();
+  const total = page.locator(".selection-bar [aria-live]");
+  await expect(total).toContainText("2 plugins");
+  expect(await total.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  const bar = page.locator(".selection-bar");
+  await expect(page.getByRole("link", { name: "Try them" })).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+  const bounds = (await bar.boundingBox())!;
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual((await page.locator("footer").boundingBox())!.y);
 });

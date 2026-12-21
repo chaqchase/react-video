@@ -1,5 +1,6 @@
 /* After YouTube's web player: a thin red timeline over a flat row, with the time as "0:41 / 16:53". */
 @import "./_bar.css";
+@import "./_gear.css";
 
 @layer rv {
   .rv-root.rv-theme-youtube {
@@ -8,7 +9,7 @@
     --rv-font: Roboto, Arial, ui-sans-serif, sans-serif;
     --rv-muted: rgb(255 255 255 / 0.9);
     --rv-glass-strong: rgb(28 28 28 / 0.9);
-    --rv-glass-hover: transparent;
+    --rv-glass-hover: rgb(255 255 255 / 0.14);
     --rv-track: rgb(255 255 255 / 0.2);
     --rv-buffered: rgb(255 255 255 / 0.4);
     --rv-radius: 12px;
@@ -29,6 +30,20 @@
 
   .rv-root.rv-theme-youtube [data-part="timeline-track"] {
     border-radius: 0;
+  }
+
+  .rv-root.rv-theme-youtube [data-part="timeline-fill"] {
+    background: linear-gradient(90deg, var(--rv-accent) 50%, color-mix(in srgb, var(--rv-accent), #ff0095 55%));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rv-root.rv-theme-youtube [data-part="menu-trigger"] svg {
+      transition: rotate var(--rv-duration-out) var(--rv-ease);
+    }
+  }
+
+  .rv-root.rv-theme-youtube [data-part="menu-trigger"][aria-expanded="true"] svg {
+    rotate: 30deg;
   }
 
   .rv-root.rv-theme-youtube [data-part="timeline-thumb"] {
@@ -68,7 +83,6 @@
   .rv-root.rv-theme-youtube [data-part="captions-toggle"][aria-pressed="true"] {
     background: transparent;
     color: var(--rv-foreground);
-    box-shadow: inset 0 -3px 0 -1px var(--rv-accent);
   }
 
   @container rv (max-width: 479px) {
@@ -79,6 +93,12 @@
 
     .rv-root.rv-theme-youtube [data-part="current-time"] {
       font-size: 12px;
+    }
+  }
+
+  @container rv (max-width: 279px) {
+    .rv-root.rv-theme-youtube [data-position="scrubber"] > [data-part="duration"] {
+      display: none;
     }
   }
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { Range } from "@/components/site/range";
+
 import { useMemo, useState, type CSSProperties } from "react";
 import { VideoPlayer } from "react-video-kit/player";
 import { GeneratedCode } from "@/components/site/generated-code";
@@ -43,30 +45,28 @@ export function TokenEditor() {
             <label key={name} className="hover:bg-hover grid items-center gap-x-3 gap-y-1 px-4 py-2 transition-colors duration-150 sm:grid-cols-[190px_minmax(0,1fr)_auto]">
               <code className="font-mono text-[12.5px]">{name}</code>
               {isPixels(fallback) ? (
-                <input
-                  type="range"
+                <Range
                   min={0}
                   max={Math.max(Number.parseInt(fallback, 10) * 2, 48)}
                   value={Number.parseInt(value, 10)}
                   aria-label={name}
                   onChange={(event) => set(name, `${event.target.value}px`)}
-                  className="site-range w-full"
+                  className="w-full"
                 />
               ) : isTimed(fallback) ? (
-                <input
-                  type="range"
+                <Range
                   min={0}
                   max={800}
                   step={10}
                   value={Number.parseInt(value, 10)}
                   aria-label={name}
                   onChange={(event) => set(name, `${event.target.value}ms`)}
-                  className="site-range w-full"
+                  className="w-full"
                 />
               ) : (
                 <span className="flex min-w-0 items-center gap-2">
                   {isColor(fallback) && toHex(value) ? (
-                    <input type="color" aria-label={`${name} colour`} value={toHex(value) as string} onChange={(event) => set(name, event.target.value)} className="size-6 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0" />
+                    <input type="color" aria-label={`${name} colour`} value={toHex(value) as string} onChange={(event) => set(name, event.target.value)} className="doc-swatch" />
                   ) : isColor(fallback) ? (
                     <span aria-hidden="true" className="border-line size-5 shrink-0 rounded-full border" style={{ background: value }} />
                   ) : null}
@@ -76,7 +76,7 @@ export function TokenEditor() {
                     value={value}
                     spellCheck={false}
                     onChange={(event) => set(name, event.target.value)}
-                    className="text-dim focus:text-text min-w-0 flex-1 truncate bg-transparent font-mono text-[12px] outline-none"
+                    className="text-dim focus:text-text min-w-0 flex-1 truncate rounded-md bg-transparent px-2 py-1.5 font-mono text-[12px] focus:bg-ink"
                   />
                 </span>
               )}

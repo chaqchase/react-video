@@ -12,6 +12,11 @@
     --rv-icon-size: 25px;
   }
 
+  .rv-root.rv-theme-tiktok [data-part="menu-radio-item"][data-checked] {
+    --rv-accent: #ff4568;
+    font-weight: 700;
+  }
+
   .rv-root.rv-theme-tiktok [data-part="title-eyebrow"] {
     font-size: 16px;
   }

@@ -5,6 +5,10 @@ description: The layer that hides each media engine behind one interface.
 
 A provider plays media. Every provider reports the same state and takes the same commands, so the controls and plugins never need to know which engine is running.
 
+This player uses the HLS provider to play an adaptive stream.
+
+<Demo slug="hls-engine" />
+
 The native provider ships in the kernel and handles anything the browser plays itself. [`hls()`](/docs/v4/plugins/hls) and [`dash()`](/docs/v4/plugins/dash) register providers for adaptive streams.
 
 ## How a source finds a provider

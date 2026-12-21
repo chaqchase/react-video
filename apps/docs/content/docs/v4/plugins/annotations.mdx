@@ -1,0 +1,16 @@
+---
+title: Timed annotations
+description: Show text and calls to action at chosen times.
+---
+
+<PluginSummary id="annotations" />
+
+Give each item a start and end in seconds and a React node. The first matching item appears. Use a link, poll or quiz component as `content` and set `pause: true` to pause on entry. Your component owns answers and can resume playback with `useCommands().play()`. Call `replace(items)` to change the schedule.
+
+Play the video or seek to four seconds. The label appears from seconds two through eight.
+
+<Demo slug="annotations" />
+
+## API
+
+<PluginApi id="annotations" />

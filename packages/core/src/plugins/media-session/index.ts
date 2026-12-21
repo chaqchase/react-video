@@ -1,3 +1,4 @@
+import type { playlist } from "../playlist/index";
 import { definePlugin } from "../../core/plugin";
 import type { SourceObject } from "../../core/types";
 
@@ -47,11 +48,17 @@ export const mediaSession = definePlugin("media-session", (options: MediaSession
         }],
       ];
 
+      // Register both even on standalone players to clear the previous owner's actions.
+      const queue = context.find<typeof playlist>("playlist");
       const setHandlers = (active: boolean) => {
-        for (const [action, handler] of actions) {
+        for (const [action, handler] of [
+          ...actions,
+          ["nexttrack", queue?.commands.next],
+          ["previoustrack", queue?.commands.previous],
+        ] as const) {
           // Browsers throw on actions they don't know.
           try {
-            session.setActionHandler(action, active ? handler : null);
+            session.setActionHandler(action, active && handler ? handler : null);
           } catch {
             // That action just stays unavailable.
           }

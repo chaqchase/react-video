@@ -50,19 +50,24 @@ export function Segmented<Value extends string>({
     setMeasured(true);
     const observer = new ResizeObserver(place);
     observer.observe(container);
+    container.querySelectorAll("button").forEach((button) => observer.observe(button));
     return () => observer.disconnect();
   }, [value]);
 
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const step =
-      event.key === "ArrowRight" || event.key === "ArrowDown"
-        ? 1
-        : event.key === "ArrowLeft" || event.key === "ArrowUp"
-          ? -1
-          : 0;
-    if (!step) return;
+    const forward = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
+    const destinations: Record<string, number> = {
+      ArrowRight: index + forward,
+      ArrowLeft: index - forward,
+      ArrowDown: index + 1,
+      ArrowUp: index - 1,
+      Home: 0,
+      End: options.length - 1,
+    };
+    const target = destinations[event.key];
+    if (target === undefined) return;
     event.preventDefault();
-    const next = options[(index + step + options.length) % options.length];
+    const next = options[(target + options.length) % options.length];
     if (!next) return;
     onChange(next.value);
     root.current?.querySelector<HTMLElement>(`[data-value="${next.value}"]`)?.focus();
@@ -92,6 +97,7 @@ export function Segmented<Value extends string>({
               ? { "aria-selected": active, "aria-controls": active ? panelId : undefined }
               : { "aria-checked": active })}
             aria-label={option.title}
+            title={option.title}
             tabIndex={active ? 0 : -1}
             data-active={active}
             data-value={option.value}

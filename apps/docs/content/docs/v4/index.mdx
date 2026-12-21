@@ -9,7 +9,7 @@ React Video Kit is a video player built from parts. The kernel plays a video and
 
 ## What's different
 
-**It costs what you use.** The kernel is about 5 KB, and a complete player is about 17 KB, both brotli and without React. [Every plugin page](/docs/v4/plugins) lists what that plugin adds, measured from the built package. hls.js and dash.js load only when a source needs them.
+**It costs what you use.** The kernel is about 6 KB, and a complete player is about 21 KB, both brotli and without React. [Every plugin page](/docs/v4/plugins) lists what that plugin adds, measured from the built package. hls.js and dash.js load only when a source needs them.
 
 **Playback doesn't render React.** Time never enters the store. The timeline and clock write straight to the DOM, so a playing video causes no React commits at all. [How that works](/docs/v4/concepts/state-and-time).
 

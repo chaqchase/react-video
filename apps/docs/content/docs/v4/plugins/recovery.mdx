@@ -26,17 +26,11 @@ const plugins = [recovery({ retries: 5, delay: 500 })];
 
 `retries` is how many times it reloads before giving up, 3 by default. `delay` is the first wait in milliseconds, 1000 by default, and it doubles for each retry. The defaults wait 1, 2, then 4 seconds.
 
-A plugin can't be installed twice, so remove the default one to change its options:
+Configure the built-in instance with `defaultPlugins({ recovery: { retries: 5 } })`.
 
-```tsx
-import { defaultPlugins } from "react-video-kit/player";
-import { recovery } from "react-video-kit/recovery";
+## Refresh a signed URL
 
-const plugins = [
-  recovery({ retries: 5 }),
-  ...defaultPlugins().filter(({ name }) => name !== "recovery"),
-];
-```
+Pass `recovery({ renew: async (source) => getPlaybackUrl(source.id) })` with your own resolver. It runs on automatic retries of single files and streams. Keep the same media format. A rejected promise counts as a failed attempt. Rendition sets keep their original URLs.
 
 ## What's retried
 

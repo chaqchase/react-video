@@ -20,6 +20,8 @@ export interface HotkeysOptions {
   largeSeekStep?: number;
   /** Change per Up or Down press, from 0 to 1. */
   volumeStep?: number;
+  /** Enable comma and period stepping for a constant frame rate source. */
+  frameRate?: number;
 }
 
 /** The player whose keys are live when focus is elsewhere on the page. */
@@ -111,6 +113,9 @@ export const hotkeys = definePlugin("hotkeys", (options: HotkeysOptions = {}) =>
           ...BINDINGS.filter(([, , plugin]) => !plugin || context.player.has(plugin)).map(
             ([id, keys]) => ({ id, keys, seconds: seconds[id] })
           ),
+          ...(options.frameRate && options.frameRate > 0 ? [
+            { id: "previousFrame", keys: [","] }, { id: "nextFrame", keys: ["."] },
+          ] : []),
           ...[...added].map(([key, { id }]) => ({ id, keys: [key] })),
         ];
       },
@@ -192,6 +197,15 @@ export const hotkeys = definePlugin("hotkeys", (options: HotkeysOptions = {}) =>
         Home: () => canSeek() && commands.seek(context.media().timeline.start),
         End: () => canSeek() && commands.seek(context.media().timeline.end),
       };
+
+      const fps = options.frameRate;
+      if (fps && fps > 0 && Number.isFinite(fps)) {
+        const step = (delta: number) => {
+          if (context.media().paused && canSeek()) commands.seek(context.clock.time() + delta / fps);
+        };
+        actions[","] = () => step(-1);
+        actions["."] = () => step(1);
+      }
 
       scope.on(root, "pointerdown", () => {
         lastUsed = player;

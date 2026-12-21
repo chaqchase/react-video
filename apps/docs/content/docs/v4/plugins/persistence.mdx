@@ -72,6 +72,25 @@ persistence({
 - It always runs after the captions plugin, whatever order you list them in.
 - A muted fallback from [autoplay](/docs/v4/plugins/autoplay) isn't saved, because the browser chose it rather than the viewer. The next visit tries sound again.
 
+## Continue watching across devices
+
+Pass an adapter for your account service. The player waits for its read before loading. Resolve the prompt with false to start over. A failed read or a read taking more than three seconds falls back to local progress. Set `progressTimeout` in milliseconds to adjust the wait. Navigating away discards late reads and prompt decisions. Use a stable content ID and a separate namespace for each account. Your service should handle out-of-order writes.
+
+```tsx
+persistence({
+  key: profileId,
+  progress: {
+    read: (source) => loadProgress(source.id),
+    write: (source, seconds) => saveProgress(source.id, seconds),
+  },
+  confirmResume: (seconds) => window.confirm(`Continue at ${Math.floor(seconds)} seconds?`),
+});
+```
+
+## Expiring URLs
+
+Use `src={{ id: "lesson-12", src: signedUrl }}` to keep a position across URL changes. The key uses `position:id:` and the encoded ID. Assign a distinct ID per video. Give fallback sources for the same video the same ID.
+
 ## API
 
 <PluginApi id="persistence" />

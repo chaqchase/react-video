@@ -15,7 +15,7 @@ import { useMenu } from "./menu-context";
 import { usePresence } from "./use-presence";
 
 const TYPEAHEAD_RESET_MS = 500;
-/** The gap kept above a menu, plus the distance its entrance starts below where it ends. */
+/** Gap between the menu and the opposite edge of the player. */
 const ROOM_MARGIN = 14;
 const ITEM_SELECTOR = '[role^="menuitem"]:not([aria-disabled="true"])';
 
@@ -43,9 +43,9 @@ export const MenuContent = forwardRef<HTMLDivElement, MenuContentProps>(
     const activePanel = useCallback(
       () =>
         content.current?.querySelector<HTMLElement>(
-          `[data-part="menu-panel"][data-active]`
+          `[data-part="menu-panel"][data-active]`,
         ) ?? null,
-      []
+      [],
     );
 
     // Size to the active panel so drilling in and out animates, and move focus into it.
@@ -54,12 +54,45 @@ export const MenuContent = forwardRef<HTMLDivElement, MenuContentProps>(
       const panel = activePanel();
       const element = content.current;
       if (!panel || !element) return;
-      const top = player.root()?.getBoundingClientRect().top;
-      if (top !== undefined) {
-        const room = element.getBoundingClientRect().bottom - top - ROOM_MARGIN;
-        element.style.setProperty("--rv-menu-room", `${room}px`);
-      }
-      element.style.setProperty("height", `${panel.offsetHeight}px`);
+      const root = player.root();
+      if (!root) return;
+      const captions = root.querySelector<HTMLElement>(
+        '[data-part="captions"]',
+      );
+
+      // The entrance scales about the anchored edge. Measure that edge in
+      // layout pixels so a scaled preview uses the same clearance as fullscreen.
+      const fit = () => {
+        const frame = root.getBoundingClientRect();
+        if (!frame.height) return;
+        const scale = frame.height / root.offsetHeight;
+        const style = element.style;
+        const fromTop =
+          getComputedStyle(element).getPropertyValue("--rv-menu-from-top");
+        const edge = (box: DOMRect) =>
+          (fromTop ? frame.bottom - box.top : box.bottom - frame.top) / scale;
+        style.marginBlock = "";
+        const anchor = edge(element.getBoundingClientRect());
+        let room = anchor - ROOM_MARGIN;
+        if (
+          captions?.offsetHeight &&
+          !root.matches('[data-letterbox]:not([data-fit="cover"])')
+        ) {
+          const cue = captions.getBoundingClientRect();
+          const end = edge(cue);
+          const start = end - cue.height / scale - 8;
+          if (anchor - end - 8 > start - ROOM_MARGIN) {
+            room = anchor - end - 8;
+          } else if (start < anchor) {
+            style[fromTop ? "marginBlockStart" : "marginBlockEnd"] =
+              anchor - start + "px";
+            room = start - ROOM_MARGIN;
+          }
+        }
+        style.setProperty("--rv-menu-room", Math.max(44, room) + "px");
+        style.height = panel.offsetHeight + "px";
+      };
+      fit();
       const items = itemsIn(panel);
       const row = view === null ? returnTo.current : null;
       const target =
@@ -70,15 +103,33 @@ export const MenuContent = forwardRef<HTMLDivElement, MenuContentProps>(
       const list = target?.closest<HTMLElement>('[data-part="menu-list"]');
       if (target && list) {
         list.scrollTop +=
-          target.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
+          target.getBoundingClientRect().top -
+          list.getBoundingClientRect().top -
+          list.clientHeight / 2;
       }
+      if (typeof ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(fit);
+      observer.observe(root);
+      if (captions) observer.observe(captions);
+      observer.observe(panel);
+      const position = new MutationObserver(fit);
+      position.observe(root, {
+        attributeFilter: ["data-caption-top", "data-letterbox", "data-fit"],
+      });
+      captions?.addEventListener("transitionend", fit);
+      return () => {
+        observer.disconnect();
+        position.disconnect();
+        captions?.removeEventListener("transitionend", fit);
+      };
     }, [activePanel, open, player, view]);
 
     useEffect(() => {
       if (!open) return;
       const onPointerDown = (event: PointerEvent) => {
         const target = event.target as Node;
-        if (content.current?.contains(target) || trigger.contains(target)) return;
+        if (content.current?.contains(target) || trigger.contains(target))
+          return;
         setOpen(false, false);
       };
       document.addEventListener("pointerdown", onPointerDown);
@@ -113,12 +164,21 @@ export const MenuContent = forwardRef<HTMLDivElement, MenuContentProps>(
       } else if (event.key === back) {
         if (view !== null) goBack();
       } else if (event.key === forward) {
-        if (active?.getAttribute("aria-haspopup") === "menu") active.click();
+        if (
+          active?.hasAttribute("data-sub") ||
+          active?.getAttribute("aria-haspopup") === "menu"
+        )
+          active.click();
       } else if (event.key === "Tab") {
         // Let focus move on naturally, without pulling it back to the trigger.
         setOpen(false, false);
         return;
-      } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && event.key !== " ") {
+      } else if (
+        event.key.length === 1 &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        event.key !== " "
+      ) {
         const now = Date.now();
         const text =
           now - typed.current.at > TYPEAHEAD_RESET_MS
@@ -127,7 +187,10 @@ export const MenuContent = forwardRef<HTMLDivElement, MenuContentProps>(
         typed.current = { text: text.toLowerCase(), at: now };
         items
           .find((item) =>
-            item.textContent?.trim().toLowerCase().startsWith(typed.current.text)
+            item.textContent
+              ?.trim()
+              .toLowerCase()
+              .startsWith(typed.current.text),
           )
           ?.focus();
       } else {
@@ -156,10 +219,7 @@ export const MenuContent = forwardRef<HTMLDivElement, MenuContentProps>(
         }}
         {...props}
       >
-        <div
-          ref={panelHost}
-          data-part="menu-panels"
-        >
+        <div ref={panelHost} data-part="menu-panels">
           <div
             role="menu"
             aria-labelledby={`${menu.id}-trigger`}
@@ -173,6 +233,6 @@ export const MenuContent = forwardRef<HTMLDivElement, MenuContentProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 MenuContent.displayName = "Video.MenuContent";

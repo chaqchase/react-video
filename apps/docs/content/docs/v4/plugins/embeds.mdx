@@ -1,0 +1,20 @@
+---
+title: YouTube and Vimeo
+description: Play hosted videos with their own controls.
+---
+
+<PluginSummary id="embeds" />
+
+Pass an HTTPS YouTube watch, Shorts or youtu.be URL, or a public Vimeo video URL, as the player source. Install this plugin only after obtaining any required consent. A matching source loads the service’s iframe SDK. Use `load="play"` to defer loading until requested.
+
+The iframe uses its own controls. Keep at least 200 by 200 pixels available for YouTube and keep overlays outside the embedded player. The player ref supports play, pause, seek, volume and speed requests subject to provider restrictions. Local features that need the underlying video frames, native tracks or files do not apply. Private and unlisted Vimeo links are outside this adapter’s scope.
+
+See the [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference) and [Vimeo Player SDK](https://github.com/vimeo/player.js).
+
+The preview starts with a local video. Enter a public video URL and choose **Load video** to connect to that provider. Choose **Local sample** to disconnect.
+
+<Demo slug="embeds" />
+
+## API
+
+<PluginApi id="embeds" />

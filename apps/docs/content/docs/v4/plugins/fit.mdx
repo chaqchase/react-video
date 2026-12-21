@@ -52,6 +52,10 @@ function FillButton() {
 - The root's `data-fit` attribute holds the mode, and the stylesheet sets `object-fit` on the video from it.
 - The mode carries over from one source to the next.
 
+With `fit({ pinch: true })`, spread two fingers to fill and pinch to fit when the player and video have different aspect ratios. This gesture takes over browser zoom on the video where supported.
+
+Use `fit({ maxZoom: 3 })` for continuous, centered zoom from 1× to 3× instead. Pinch back or press the fit button to reset. This works even when the frame matches the video. A new file resets the scale. In the playground, enable Fit or fill and the touch gesture checkbox to try it.
+
 ## API
 
 <PluginApi id="fit" />

@@ -11,6 +11,8 @@ import type { hotkeys } from "../hotkeys/index";
 
 /** The label for each binding the hotkeys plugin reports, as a key and its English. */
 const NAMES: Record<string, readonly [string, string]> = {
+  previousFrame: ["previousFrame", "Previous frame"],
+  nextFrame: ["nextFrame", "Next frame"],
   playPause: ["shortcutPlayPause", "Play or pause"],
   seekBack: ["seekBack", "Back {seconds} seconds"],
   seekForward: ["seekForward", "Forward {seconds} seconds"],

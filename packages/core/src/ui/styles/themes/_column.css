@@ -43,7 +43,7 @@
     margin: 0;
   }
 
-  .rv-root.rv-theme-bar [data-part="control-group"] {
+  .rv-root.rv-theme-bar :is([data-position="details"], [data-position="top"]) [data-part="control-group"] {
     flex-direction: column;
     gap: 10px;
     height: auto;
@@ -112,7 +112,7 @@
   }
 
   .rv-root.rv-theme-bar [data-part="timeline"]::before {
-    inset: -22px 0 0;
+    inset: -16px 0 0;
   }
 
   .rv-root.rv-theme-bar [data-part="control-row"] > [data-part="timeline"] [data-part="timeline-track"] {
@@ -183,6 +183,14 @@
     inset-inline: 60px 5%;
   }
 
+  /* In a short frame the transport occupies the usual cue position. */
+  @container rv (aspect-ratio >= 1) {
+    .rv-root.rv-theme-bar:not([data-controls="hidden"]) [data-part="captions"] {
+      inset-block: 14% auto;
+      transform: none;
+    }
+  }
+
   .rv-root.rv-theme-bar [data-part="volume-track"] {
     height: 4px;
     margin-top: -2px;
@@ -210,10 +218,14 @@
     }
   }
 
-  @container rv (min-width: 480px) {
-    .rv-root.rv-theme-bar [data-part="control-group"] [data-part="menu-content"] {
+  /* Only a vertical rail opens sideways. Minimal keeps a horizontal bar
+     and needs its menu above the button group. */
+  @container rv (height > 480px) {
+    .rv-root.rv-theme-bar :is([data-position="top"], [data-position="details"]) [data-part="menu-content"] {
       inset-inline-end: calc(100% + 10px);
       bottom: 0;
+      /* The Live label can make the rail wider than its buttons. */
+      width: min(240px, 100cqw - max(64px, 100%) - var(--rv-inset-scaled) * 2 - 10px);
     }
   }
 
@@ -222,15 +234,24 @@
     opacity: 0;
   }
 
-  /* Opens beside the column, on a player that's tall enough to fit it there. */
-  .rv-root.rv-theme-bar[data-orientation="portrait"] [data-part="control-group"] [data-part="menu-content"] {
-    inset-inline-end: calc(100% + 10px);
-    bottom: 0;
-    width: min(240px, 100cqw - var(--rv-control-size) * var(--rv-scale, 1) - var(--rv-inset-scaled) * 2 - 10px);
+  /* A short stage has room across the picture instead of down its edge. */
+  @container rv (max-height: 480px) {
+    .rv-root.rv-theme-bar :is([data-position="top"], [data-position="details"]) {
+      flex-direction: row;
+    }
+    .rv-root.rv-theme-bar [data-position="top"] {
+      margin-block-end: auto;
+    }
+    .rv-root.rv-theme-bar [data-position] [data-part="control-group"] {
+      flex-direction: row;
+      gap: 0;
+    }
+    /* The bottom row needs the full width in short frames. */
+    .rv-root.rv-theme-bar [data-part="title"] {
+      display: none;
+    }
   }
-
-  /* The title normally drops out at this width, but here it's a feature of the layout. */
-  @container rv (max-width: 479px) {
+  @container rv (max-width: 479px) and (height > 480px) {
     .rv-root.rv-theme-bar [data-part="title"] {
       display: flex;
     }

@@ -67,6 +67,11 @@
     height: 18px;
   }
 
+  /* Keep the track on its own line without reordering playback buttons. */
+  .rv-root.rv-theme-bar [data-layout="minimal"] [data-part="timeline"] {
+    order: -1;
+  }
+
   .rv-root.rv-theme-bar [data-part="transport"] > [data-control] {
     width: var(--rv-bar);
     height: var(--rv-bar);
@@ -123,16 +128,16 @@
     opacity: 0;
   }
 
-  .rv-root.rv-theme-bar [data-part="volume"]:hover [data-part="volume-slider"],
-  .rv-root.rv-theme-bar [data-part="volume"]:focus-within [data-part="volume-slider"] {
-    overflow: visible;
-    width: 64px;
-    opacity: 1;
-  }
+  @container rv (min-width: 480px) {
+    .rv-root.rv-theme-bar [data-part="volume"]:is(:hover, :focus-within) [data-part="volume-slider"] {
+      overflow: visible;
+      width: 64px;
+      opacity: 1;
+    }
 
-  .rv-root.rv-theme-bar [data-part="volume"]:hover,
-  .rv-root.rv-theme-bar [data-part="volume"]:focus-within {
-    padding-inline-end: 12px;
+    .rv-root.rv-theme-bar [data-part="volume"]:is(:hover, :focus-within) {
+      padding-inline-end: 12px;
+    }
   }
 
   .rv-root.rv-theme-bar [data-position="details"] > [data-part="control-group"]:first-child > * {
@@ -163,7 +168,7 @@
     text-shadow: 0 0 2px rgb(0 0 0 / 0.8), 0 1px 3px rgb(0 0 0 / 0.55);
   }
 
-  .rv-root.rv-theme-bar [data-position="details"] > [data-part="control-group"]:last-child > *,
+  .rv-root.rv-theme-bar :is([data-layout="minimal"], [data-position="details"]) > [data-part="control-group"]:last-child > *,
   .rv-root.rv-theme-bar [data-position="top"] > [data-part="control-group"]:last-child > :not([data-part="volume"]) {
     order: 10;
   }
@@ -214,16 +219,11 @@
   }
 
   /* Its group has no box any more, so the menu hangs from the bar. */
-  @container rv (min-width: 480px) {
+  @container rv (min-width: 480px) or (aspect-ratio < 1) {
     .rv-root.rv-theme-bar [data-part="control-group"] [data-part="menu-content"] {
-      inset-inline-end: var(--rv-inset-scaled);
+      inset-inline: auto var(--rv-inset-scaled);
       bottom: calc(var(--rv-bar) + 26px);
     }
-  }
-
-  .rv-root.rv-theme-bar[data-orientation="portrait"] [data-part="control-group"] [data-part="menu-content"] {
-    inset-inline: auto var(--rv-inset-scaled);
-    bottom: calc(var(--rv-bar) + 26px);
   }
 
   .rv-root.rv-theme-bar [data-part="control-row"] > [data-part="timeline"] [data-part="timeline-track"] {
@@ -280,29 +280,6 @@
     /* Small, and often above the shade at this size, so they need the full white. */
     .rv-root.rv-theme-bar [data-part="controls"] :is([data-part="current-time"], [data-part="remaining-time"], [data-part="duration"]) {
       color: var(--rv-foreground);
-    }
-
-    .rv-root.rv-theme-bar:not([data-orientation="portrait"]) [data-part="volume"]:hover,
-    .rv-root.rv-theme-bar:not([data-orientation="portrait"]) [data-part="volume"]:focus-within {
-      padding-inline-end: 0;
-    }
-
-    .rv-root.rv-theme-bar:not([data-orientation="portrait"]) [data-part="volume"]:hover [data-part="volume-slider"],
-    .rv-root.rv-theme-bar:not([data-orientation="portrait"]) [data-part="volume"]:focus-within [data-part="volume-slider"] {
-      overflow: hidden;
-      width: 0;
-      opacity: 0;
-    }
-
-    /* Except for the keyboard, which has no other way to set the volume here. */
-    .rv-root.rv-theme-bar:not([data-orientation="portrait"]) [data-part="volume"]:has(input:focus-visible) [data-part="volume-slider"] {
-      overflow: visible;
-      width: 64px;
-      opacity: 1;
-    }
-
-    .rv-root.rv-theme-bar:not([data-orientation="portrait"]) [data-part="volume"]:has(input:focus-visible) {
-      padding-inline-end: 12px;
     }
   }
 

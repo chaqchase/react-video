@@ -93,6 +93,8 @@ function LastKey() {
 - The seek, jump, and speed keys do nothing and show no message when that isn't possible, such as during an [ad](/docs/v4/plugins/ads) or on a [live stream](/docs/v4/plugins/live) with no DVR window.
 - With the [idle](/docs/v4/plugins/idle) plugin, a key the player acts on brings hidden controls back, wherever focus is.
 
+Enable frame stepping with `hotkeys({ frameRate: 24 })`. While paused, comma steps backward and period steps forward. Use the actual constant frame rate. Browser seek precision and variable-rate media can affect the frame shown.
+
 ## API
 
 <PluginApi id="hotkeys" />

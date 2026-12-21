@@ -36,7 +36,7 @@
 
     position: relative;
     display: block;
-    container: rv / inline-size;
+    container: rv / size;
     /* Containment removes intrinsic width, which would collapse a shrink-wrapped player. */
     contain-intrinsic-inline-size: 640px;
     isolation: isolate;
@@ -287,6 +287,36 @@
     margin: 0;
   }
 
+  /* Preserve the chosen order within the playback group. Wrap whole groups
+     before a flexible timeline can be squeezed out by plugin actions. */
+  .rv-root [data-layout="minimal"] {
+    flex-wrap: wrap;
+  }
+
+  .rv-root [data-layout="minimal"] > [data-part="control-group"] {
+    min-width: min-content;
+    flex-wrap: wrap;
+    height: auto;
+    max-width: 100%;
+  }
+
+  .rv-root [data-layout="minimal"] > [data-part="control-group"]:last-child {
+    margin-inline-start: auto;
+    justify-content: flex-end;
+  }
+
+  .rv-root [data-layout="minimal"] [data-part="control-group"] > [data-part="timeline"] {
+    min-width: 72px;
+  }
+
+  @container rv (max-width: 540px) {
+    .rv-root [data-layout="minimal"] > [data-part="control-group"]:first-child {
+      flex-basis: 100%;
+      gap: 1px;
+      padding-inline: 5px;
+    }
+  }
+
   /* The name of the video, above the scrubber. */
   .rv-root [data-part="title"] {
     flex: 1;
@@ -356,13 +386,13 @@
       transform var(--rv-duration-out) var(--rv-ease);
   }
 
-  /* A comfortable touch target around a compact visual. */
+  /* Extend small targets without covering the center of an adjacent button. */
   .rv-root [data-control]::before {
     content: "";
     position: absolute;
     inset: 50%;
-    width: 44px;
-    height: 44px;
+    width: min(140%, 44px);
+    height: min(140%, 44px);
     transform: translate(-50%, -50%);
   }
 
@@ -385,6 +415,9 @@
 
   .rv-root [data-part="transport"] > [data-control],
   .rv-root [data-part="play-overlay"] {
+    /* Scale the glyph with its disc, including when height limits a landscape frame. */
+    --rv-unit: min(var(--rv-control-size) * var(--rv-scale, 1), 11cqw, 14cqh);
+    font-size: min(var(--rv-icon-size) * var(--rv-scale, 1) * 1.7, var(--rv-unit) * 0.9);
     background: var(--rv-glass);
     box-shadow: var(--rv-rim);
     -webkit-backdrop-filter: var(--rv-glass-filter);
@@ -392,16 +425,14 @@
   }
 
   .rv-root [data-part="transport"] > [data-control] {
-    width: calc(var(--rv-control-size) * var(--rv-scale, 1) * 1.42);
-    height: calc(var(--rv-control-size) * var(--rv-scale, 1) * 1.42);
-    font-size: calc(var(--rv-icon-size) * var(--rv-scale, 1) * 1.75);
+    width: calc(var(--rv-unit) * 1.42);
+    height: calc(var(--rv-unit) * 1.42);
   }
 
   .rv-root [data-part="transport"] > [data-part="play-pause"],
   .rv-root [data-part="play-overlay"] {
-    width: calc(var(--rv-control-size) * var(--rv-scale, 1) * 2);
-    height: calc(var(--rv-control-size) * var(--rv-scale, 1) * 2);
-    font-size: calc(var(--rv-icon-size) * var(--rv-scale, 1) * 1.7);
+    width: calc(var(--rv-unit) * 2);
+    height: calc(var(--rv-unit) * 2);
   }
 
   /* A triangle's weight sits towards its base, so centring its box looks off to the left.
@@ -536,12 +567,7 @@
     font-size: calc(var(--rv-icon-size) * var(--rv-scale, 1) * 1.1);
   }
 
-  .rv-root [data-part="mute"] > svg {
-    transition:
-      opacity 300ms ease-in-out,
-      transform 300ms ease-in-out;
-  }
-
+  .rv-root [data-part="mute"] > svg,
   .rv-root [data-part="mute"] [data-wave] {
     transition:
       opacity 300ms ease-in-out,
@@ -1048,8 +1074,9 @@
     inset-inline-end: max(var(--rv-inset), env(safe-area-inset-right));
     bottom: calc(100% + 8px);
     z-index: 4;
-    overflow: hidden;
-    width: 240px;
+    /* Only the list scrolls. Focus mustn't scroll the whole popover as its height animates. */
+    overflow: clip;
+    width: var(--rv-menu-width, 240px);
     border-radius: var(--rv-menu-radius);
     font-size: 13px;
     font-weight: 400;
@@ -1071,7 +1098,7 @@
   @starting-style {
     .rv-root [data-part="menu-content"][data-state="open"] {
       opacity: 0;
-      transform: scale(0.95) translateY(10px);
+      transform: scale(0.95);
     }
   }
 
@@ -1131,23 +1158,26 @@
     gap: 10px;
     min-height: 34px;
     padding: 0 10px;
-    border-radius: 12px;
+    border-radius: clamp(0px, var(--rv-menu-radius) - 4px, 12px);
     color: rgb(255 255 255 / 0.84);
     cursor: pointer;
     transition: background-color var(--rv-duration-in) var(--rv-ease);
   }
 
-  .rv-root [data-part="menu-item-label"] {
-    flex: 1;
-    min-width: 0;
+  .rv-root [data-part="menu-item-label"],
+  .rv-root [data-part="menu-item-value"] {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
+  .rv-root [data-part="menu-item-label"] {
+    flex: 1;
+  }
+
   .rv-root [data-part="menu-item-value"] {
+    max-width: 50%;
     color: var(--rv-muted);
-    white-space: nowrap;
   }
 
   .rv-root [data-part="menu-item"][data-sub]::after,
@@ -1174,6 +1204,10 @@
   }
 
   .rv-root [data-part="menu-back"] {
+    background: transparent;
+    border: 0;
+    font: inherit;
+    text-align: start;
     flex: none;
     margin: 4px 4px 0;
     color: var(--rv-foreground);
@@ -1216,7 +1250,7 @@
     .rv-root [data-part="menu-item"]:hover,
     .rv-root [data-part="menu-radio-item"]:hover,
     .rv-root [data-part="menu-back"]:hover {
-      background: var(--rv-glass-hover);
+      background: rgb(255 255 255 / 0.12);
     }
   }
 
@@ -1243,25 +1277,151 @@
     transform: translateY(calc(-1 * var(--rv-control-size) * var(--rv-scale, 1) - 64px));
   }
 
-  /* In a short player that would land on the centre buttons, so they rise to the gap below. */
-  @container rv (max-width: 719px) {
-    .rv-root:not([data-controls="hidden"], [data-orientation="portrait"], [class*="rv-theme-"]) [data-part="captions"] {
-      transform: translateY(calc(27px - 18cqw));
+  /* Fit the gap below the transport using the frame's height. A landscape video
+     can be letterboxed in a tall frame even without the orientation plugin. */
+  @container rv (max-height: 400px) {
+    .rv-root:not([data-controls="hidden"], [class*="rv-theme-"]) [data-part="captions"] {
+      transform: translateY(-88px);
+    }
+
+    .rv-root[data-captions]:not([class*="rv-theme-"]) :is([data-part="transport"], [data-part="play-overlay"]) {
+      top: 39%;
     }
   }
 
   @container rv (max-width: 479px) {
-    .rv-root:not([data-controls="hidden"], [data-orientation="portrait"], [class*="rv-theme-"]) [data-part="captions"] {
-      transform: translateY(calc(60px - 25cqw));
+    .rv-root:not([data-controls="hidden"], [class*="rv-theme-"]) [data-part="captions"] {
+      transform: translateY(clamp(-94px, 38px - 45cqh, -24px));
     }
   }
 
+  /* Leave the lower corners free for Settings and CC even with five buttons. */
+  @container rv (max-height: 220px) {
+    .rv-root[data-captions]:not([class*="rv-theme-"]) :is([data-part="transport"], [data-part="play-overlay"]) {
+      top: 33%;
+    }
+    .rv-root:not([class*="rv-theme-"]) {
+      & :is([data-part="transport"], [data-part="play-overlay"]) {
+        top: 42%;
+      }
+      & [data-part="controls"] {
+        --rv-inset-scale: 0.3;
+      }
+    }
+  }
+
+  @container rv (max-width: 344px) and (max-height: 220px) {
+    .rv-root[data-captions]:not([data-controls="hidden"], [class*="rv-theme-"]) [data-part="captions"] {
+      inset-inline-end: 84px;
+    }
+  }
+
+  .rv-root[data-caption-top] [data-part="captions"] {
+    inset: 12% 5% auto;
+    transform: none !important;
+  }
+  /* A short landscape sheet should end between rows. */
+  @container rv (max-height: 180px) {
+    .rv-root [data-part="menu-panel"] {
+      max-height: max(46px, round(down, var(--rv-menu-room, 160px) - 8px, 34px) + 8px);
+    }
+  }
+
+  /* Keep the list usable even when the frame fits only two rows. */
+  @container rv (max-height: 280px) {
+    .rv-root [data-part="menu-panel"]:not([data-root]) {
+      flex-direction: row;
+    }
+    .rv-root [data-part="menu-back"] {
+      margin: 4px 0;
+      padding-inline: 14px;
+    }
+    .rv-root [data-part="menu-back"] span {
+      display: none;
+    }
+    .rv-root [data-part="menu-list"] {
+      flex: auto;
+      min-width: 0;
+    }
+    .rv-root [data-part="controls"]:has([data-part="menu-content"][data-state="open"]) > :not(:has([data-part="menu-content"])) {
+      visibility: hidden;
+    }
+  }
+
+  /* The visible cue is already a live preview. */
+  .rv-root:has([data-part="captions"]:not(:empty)) [data-part="caption-options"] [data-part="caption-line"] {
+    display: none;
+  }
+  @container rv (max-width: 800px) {
+    /* A centered overlay can peek out from behind a narrow sheet in any skin. */
+    .rv-root:has([data-part="menu-content"]) [data-part="play-overlay"],
+    .rv-root:not([class*="rv-theme-"]):has([data-part="menu-content"]) :is([data-part="transport"], [data-position="top"]:not(:has([data-part="menu-content"]))) {
+      visibility: hidden;
+    }
+  }
+  .rv-root [data-part="caption-options"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 4px 10px;
+    color-scheme: dark;
+    accent-color: var(--rv-foreground);
+  }
+  .rv-root [data-part="caption-options"] [data-part="caption-line"] {
+    text-align: center;
+    overflow-wrap: anywhere;
+    font-size: calc(14px * var(--rv-caption-scale, 1));
+  }
+  .rv-root [data-part="caption-options"] :is(label, div) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 32px;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .rv-root [data-part="caption-options"] div {
+    flex-wrap: wrap;
+    cursor: auto;
+  }
+  .rv-root [data-part="caption-options"] :is(input, select, button) {
+    min-width: 0;
+    max-width: 45%;
+    margin: 0;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+  }
+  .rv-root [data-part="caption-options"] input[type="color"] {
+    appearance: none;
+    min-width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid #fff6;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+  .rv-root [data-part="caption-options"] input::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  .rv-root [data-part="caption-options"] input::-webkit-color-swatch {
+    border: 0;
+  }
+  .rv-root [data-part="caption-options"] input::-moz-color-swatch {
+    border: 0;
+  }
+  .rv-root [data-part="caption-options"] :is(select, button) {
+    background: #ffffff20;
+    min-height: 26px;
+    padding-inline: 8px;
+    border-radius: 10px;
+    border: none;
+  }
   .rv-root [data-part="caption-line"] {
     padding: 0.2em 0.5em;
     border-radius: 6px;
-    background: var(--rv-caption-background, rgb(0 0 0 / 0.72));
-    color: var(--rv-caption-color, #fff);
-    font: 500 var(--rv-caption-size, clamp(13px, 2.6cqw, 28px)) / 1.3 var(--rv-font);
+    background: var(--rv-caption-box, var(--rv-caption-background, rgb(0 0 0 / 0.72)));
+    color: var(--rv-caption-ink, var(--rv-caption-color, #fff));
+    font: 500 calc(var(--rv-caption-size, clamp(13px, 2.6cqw, 28px)) * var(--rv-caption-scale, 1)) / 1.3 var(--rv-caption-family, var(--rv-font));
     /* Each line sets its own direction, so RTL punctuation lands on the correct side. */
     unicode-bidi: plaintext;
     white-space: pre-line;
@@ -1280,6 +1440,12 @@
   .rv-root [data-part="captions-toggle"][aria-pressed="true"] {
     background: var(--rv-glass-hover);
     color: var(--rv-accent);
+  }
+
+  /* Anchor the on indicator to the CC glyph, independent of button shape, hover and focus. */
+  .rv-root [data-part="captions-toggle"][aria-pressed="true"]::before {
+    background: linear-gradient(var(--rv-accent) 0 0) center calc(50% + 0.5em) / 0.84em max(2px, 0.11em) no-repeat;
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.7));
   }
 
   /* Hotkey confirmation */
@@ -2105,7 +2271,18 @@
 
   /* Small players drop the slider and shrink. */
   /* These scale the tokens rather than redeclare them, which would beat a consumer's value. */
+  @container rv (max-width: 360px) {
+    .rv-root [data-layout="minimal"] [data-control] {
+      max-width: 11cqw;
+      max-height: 11cqw;
+    }
+  }
+
   @container rv (max-width: 479px) {
+    .rv-root [data-part="transport"]:has([data-part="playlist-next"]) {
+      gap: 1.5cqw;
+    }
+
     .rv-root > * {
       --rv-scale: 0.8;
       --rv-inset-scale: 0.625;
@@ -2243,6 +2420,20 @@
       font-size: 11px;
     }
 
+    /* The slider that gives this button room is gone, so its tooltip lines up with the edge. */
+    @media (hover: hover) {
+      .rv-root [data-part="control-group"]:last-child > [data-part="volume"] [data-part="mute"][aria-label]::after {
+        inset-inline: auto 0;
+        transform: translate(0, 4px);
+      }
+
+      .rv-root [data-part="control-group"]:last-child > [data-part="volume"] [data-part="mute"][aria-label]:hover::after {
+        transform: translate(0, 0);
+      }
+    }
+  }
+
+  @container rv (max-width: 479px) and (aspect-ratio >= 1) {
     /* The menu becomes a bottom sheet, placed against the controls instead of its group. */
     .rv-root [data-part="control-group"]:has([data-part="menu-content"]) {
       position: static;
@@ -2265,29 +2456,17 @@
       transform-origin: bottom center;
     }
 
-    /* The slider that gives this button room is gone, so its tooltip lines up with the edge. */
-    @media (hover: hover) {
-      .rv-root [data-part="control-group"]:last-child > [data-part="volume"] [data-part="mute"][aria-label]::after {
-        inset-inline: auto 0;
-        transform: translate(0, 4px);
-      }
-
-      .rv-root [data-part="control-group"]:last-child > [data-part="volume"] [data-part="mute"][aria-label]:hover::after {
-        transform: translate(0, 0);
-      }
-    }
-
     /* A sheet covers the bottom of the picture, so what's under it steps aside rather than peek out. */
-    .rv-root:not([data-orientation="portrait"]) [data-part="controls"]:has([data-part="menu-content"][data-state="open"]) [data-position="scrubber"] {
-      --rv-shown: 0;
+    .rv-root [data-part="controls"]:has([data-part="menu-content"][data-state="open"]) :is([data-position="scrubber"], [data-layout="minimal"] > :first-child:not(:has([data-part="menu-content"]))) {
+      visibility: hidden;
     }
 
-    .rv-root:not([data-orientation="portrait"]) [data-part="control-group"]:has(> [data-part="menu-content"][data-state="open"]) {
+    .rv-root [data-part="control-group"]:has(> [data-part="menu-content"][data-state="open"]) {
       background: transparent;
       box-shadow: none;
     }
 
-    .rv-root:not([data-orientation="portrait"]) [data-part="control-group"]:has(> [data-part="menu-content"][data-state="open"]) > :not([data-part="menu-content"]) {
+    .rv-root [data-part="control-group"]:has(> [data-part="menu-content"][data-state="open"]) > :not([data-part="menu-content"]) {
       opacity: 0;
     }
   }
@@ -2394,10 +2573,13 @@
     }
   }
 
-  /* A setting that's on or off ends in a switch. */
+  /* Pin the switch to the trailing edge even for custom items with a bare text label. */
+  .rv-root [data-part="caption-options"] input[type="checkbox"],
   .rv-root [data-part="menu-item"][role="menuitemcheckbox"]::after {
+    appearance: none;
     content: "";
     flex: none;
+    margin-inline-start: auto;
     width: 30px;
     height: 18px;
     border-radius: var(--rv-pill-radius);
@@ -2411,6 +2593,7 @@
       background-position var(--rv-duration-out) var(--rv-ease);
   }
 
+  .rv-root [data-part="caption-options"] input:checked,
   .rv-root [data-part="menu-item"][role="menuitemcheckbox"][aria-checked="true"]::after {
     background-color: var(--rv-switch-on, #34c759);
     background-position: calc(100% - 2px) center;
@@ -2489,6 +2672,71 @@
     object-fit: cover;
   }
 
+  .rv-root[data-theater] {
+    width: 100vw;
+    max-width: none;
+    max-height: 85dvh;
+    margin-inline: calc(50% - 50vw);
+    border-radius: 0;
+  }
+  .rv-root [data-part="annotation"] {
+    position: absolute;
+    /* Keep short notes above the transport and between the corner buttons. */
+    inset: 4% auto auto 50%;
+    translate: -50% 0;
+    z-index: 4;
+    padding: 6px 12px;
+    border-radius: 14px;
+    background: rgb(0 0 0 / .75);
+    color: white;
+  }
+
+  .rv-root[data-screen-locked] [data-part="controls"] { visibility: hidden; }
+  .rv-root [data-part="touch-shield"] {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    display: grid;
+    place-items: end center;
+    padding-bottom: max(6%, env(safe-area-inset-bottom));
+  }
+  .rv-root [data-part="touch-shield"] button {
+    border-radius: 999px;
+    background: rgb(0 0 0 / .75);
+    color: white;
+    min-height: 44px;
+    padding: 8px 20px;
+  }
+  .rv-root [data-dragging] [data-part="timeline-preview"] {
+    scale: 1.15;
+    transform-origin: bottom center;
+  }
+  .rv-root[data-audio] {
+    aspect-ratio: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    min-height: 72px;
+    box-sizing: border-box;
+  }
+  .rv-root[data-audio] :is([data-part="media"], [data-part="timeline-preview"]) { display: none; }
+  .rv-root[data-audio] [data-part="timeline"] { flex: 1; min-width: 0; }
+  .rv-root[data-audio]:has([data-part="error-overlay"]) { min-height: 180px; }
+  .rv-root:has(> [data-part="embed"]) {
+    min-width: 200px;
+    min-height: 200px;
+    border-radius: 0;
+  }
+  .rv-root:has(> [data-part="embed"]) > :not([data-part="embed"]) { display: none !important; }
+  .rv-root > [data-part="embed"], .rv-root > [data-part="embed"] iframe {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    background: black;
+    border: none;
+  }
   /* Loop */
   .rv-root [data-part="loop-range"] {
     position: absolute;
@@ -2717,6 +2965,38 @@
     }
   }
 
+  .rv-root[data-swipe] [data-part="media"] { touch-action: pan-y pinch-zoom; }
+  .rv-root[data-gesture]::after {
+    content: attr(data-gesture);
+    position: absolute;
+    inset: 16% auto auto 50%;
+    translate: -50% 0;
+    background: rgb(12 12 16 / .82);
+    color: white;
+    padding: .45em 1em;
+    border-radius: 999px;
+    font: 600 16px/1.4 var(--rv-font);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    z-index: 12;
+  }
+  [data-part="transcript-search"] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  [data-part="transcript-search"] input {
+    min-width: 0;
+    flex: 1;
+    background: transparent;
+    border: 1px solid currentColor;
+    color: inherit;
+    border-radius: 10px;
+    font: inherit;
+    padding: .45em .8em;
+  }
   /* Transcript. It usually lives outside the player, so it takes its colours from the page. */
   [data-part="transcript"] {
     position: relative;
@@ -2744,6 +3024,7 @@
   }
 
   /* Lines stay quiet with no fill of their own, so only the current one stands out. */
+  [data-part="transcript-list"] li { content-visibility: auto; contain-intrinsic-size: auto 40px; }
   [data-part="transcript-cue"] {
     display: grid;
     grid-template-columns: 2.6em minmax(0, 1fr);
@@ -2814,28 +3095,45 @@
     display: flex;
   }
 
-  /* A tall player has room above its button too, so its menu stays a popover and not a sheet. */
-  @container rv (max-width: 479px) {
-    .rv-root[data-orientation="portrait"] [data-part="control-group"]:has([data-part="menu-content"]) {
-      position: relative;
-      background: none;
-      box-shadow: none;
-      opacity: 1;
+  /* Keep the popover inside a tall frame. */
+  @container rv (max-width: 479px) and (aspect-ratio < 1) {
+    .rv-root [data-part="menu-content"] {
+      max-width: calc(100cqw - var(--rv-inset-scaled) * 2);
     }
+  }
 
-    .rv-root[data-orientation="portrait"] [data-part="control-group"]:has([data-part="menu-content"])::before {
-      display: block;
+  /* Keep cues on the picture. The lower matte can hold a scrollable settings
+     sheet without pushing captions into the upper black bar. */
+  .rv-root[data-letterbox]:not([data-fit="cover"]) {
+    /* Leave room for a second line of text inside a narrow picture. */
+    &[data-captions]:not([class*="rv-theme-"]) :is([data-part="transport"], [data-part="play-overlay"]) {
+      top: calc(50% - 16px);
     }
-
-    .rv-root[data-orientation="portrait"] [data-part="control-group"] [data-part="menu-content"] {
-      inset-inline: auto 0;
-      bottom: calc(100% + 8px);
-      width: min(240px, 100cqw - var(--rv-inset-scaled) * 2);
-      transform-origin: bottom right;
+    &:not([data-caption-top]) [data-part="captions"] {
+      inset: auto 5% calc(var(--rv-band) + 6px) !important;
+      transform: none !important;
     }
-
-    .rv-root[data-orientation="portrait"][dir="rtl"] [data-part="control-group"] [data-part="menu-content"] {
-      transform-origin: bottom left;
+    &[data-caption-top] [data-part="captions"] {
+      inset: calc(var(--rv-band) + 6px) 5% auto !important;
+    }
+    &[data-captions] [data-part="control-group"]:has([data-part="menu-content"]) {
+      position: static;
+    }
+    &[data-captions] [data-part="control-group"]:has([data-part="menu-content"])::before {
+      display: none;
+    }
+    &[data-captions] [data-part="menu-content"] {
+      inset: auto 8px 8px !important;
+      width: auto;
+      max-width: 380px;
+      margin-inline: auto;
+      z-index: 5;
+    }
+    &[data-captions]:has([data-part="menu-content"][data-state="open"]) [data-position="scrubber"] {
+      visibility: hidden;
+    }
+    &[data-captions] [data-part="menu-panel"] {
+      max-height: min(320px, var(--rv-band) - 16px);
     }
   }
 

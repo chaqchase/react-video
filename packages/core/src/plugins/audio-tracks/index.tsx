@@ -31,11 +31,33 @@ const toInfo = ({ id, label, language, kind }: NativeAudioTrack, index: number):
  * Picks between audio languages and descriptions. Engines report their own tracks,
  * and Safari's native tracks are read from the element here.
  */
-export const audioTracks = definePlugin("audio-tracks", () => ({
+export const audioTracks = definePlugin("audio-tracks", (options: {
+  /** Preferred audio language. */
+  language?: string;
+  /** Remember manual language choices under this local storage key. */
+  remember?: string;
+} = {}) => ({
+  source(context, _source, scope) {
+    let language = options.language;
+    if (options.remember) {
+      try { language = localStorage.getItem(options.remember) ?? language; } catch { /* No storage. */ }
+    }
+    if (!language) return;
+    context.watch(scope, (media) => media.audioTracks, (tracks) => {
+      const match = tracks.find((track) => track.language === language);
+      if (!match) return;
+      language = undefined;
+      if (context.media().audioTrack !== match.id) context.player.plugin(audioTracks).commands.select(match.id);
+    });
+  },
   commands(context) {
     return {
       /** Switches to the audio track with this id. */
-      select(id: string) {
+      select(id: string): void {
+        const language = context.media().audioTracks.find((item) => item.id === id)?.language;
+        if (language && options.remember) {
+          try { localStorage.setItem(options.remember, language); } catch { /* No storage. */ }
+        }
         const list = (context.video() as WithAudioTracks | null)?.audioTracks;
         if (list && context.media().provider === "native") {
           for (let index = 0; index < list.length; index += 1) {

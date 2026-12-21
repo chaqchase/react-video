@@ -3,6 +3,7 @@
  * small transport centred under it and the other buttons in the far corner.
  */
 @import "./_bar.css";
+@import "./_subtitles.css";
 
 @layer rv {
   .rv-root.rv-theme-max {
@@ -22,6 +23,14 @@
     --rv-bar-track: 2px;
     --rv-bar-track-active: 4px;
     --rv-bar-play-order: 0;
+  }
+
+  .rv-root.rv-theme-max [data-part="menu-content"] [role^="menuitem"]:is(:hover, :focus-visible) {
+    --rv-focus: #34343b;
+    --rv-muted: #34343b;
+    --rv-accent: #111;
+    background: #fff;
+    color: #111;
   }
 
   .rv-root.rv-theme-max [data-part="controls"]::before,

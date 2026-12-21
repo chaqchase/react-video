@@ -30,6 +30,61 @@ const outOfFrame = (page: Page, selector: string) =>
   }, selector);
 
 test.describe("themes", () => {
+  for (const [name, width, height] of [
+    ["Apple TV", 249, 442],
+    ["Netflix", 249, 442],
+    ["YouTube", 249, 442],
+    ["Vimeo", 558, 314],
+    ["Spotify", 558, 314],
+  ] as const) {
+    test(`${name} keeps the cue clear at ${width} × ${height}, including in caption settings`, async ({ page }) => {
+      // Exercise the height transition into a submenu as well as reduced motion.
+      await page.emulateMedia({ reducedMotion: name === "Vimeo" ? "no-preference" : "reduce" });
+      await open(page);
+      await choose(page, name);
+      const player = page.locator(root);
+      // The playground can impose a portrait frame on a landscape source.
+      await player.evaluate((element, [w, h]) => {
+        element.style.width = `${w}px`;
+        element.style.aspectRatio = `${w} / ${h}`;
+      }, [width, height]);
+      await player.locator("video").evaluate(async (video: HTMLVideoElement) => {
+        video.muted = true;
+        await video.play();
+        video.currentTime = 6;
+        video.pause();
+      });
+      await player.locator('[data-part="captions-toggle"]').click();
+      const cue = player.locator('[data-part="caption-line"]').first();
+      await expect(cue).toBeVisible();
+      const collisions = () => cue.evaluate((line) => {
+        const box = line.getBoundingClientRect();
+        const parts = '[data-control], [data-part="timeline-track"], [data-part="title"], [data-part="menu-content"]';
+        return [...line.closest(".rv-root")!.querySelectorAll<HTMLElement>(parts)]
+          .filter((element) => {
+            const rect = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return rect.width && rect.height && style.visibility !== "hidden" && Number(style.opacity) > 0 &&
+              rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top;
+          })
+          .map((element) => element.dataset.part);
+      });
+      await expect.poll(collisions).toEqual([]);
+      if (name === "Netflix" || name === "YouTube") {
+        const cc = await player.locator('[data-part="captions-toggle"]').boundingBox();
+        const fullscreen = await player.locator('[data-part="fullscreen"]').boundingBox();
+        expect(fullscreen!.y).toBeCloseTo(cc!.y, 0);
+      }
+      await player.locator('[data-part="menu-trigger"]').click();
+      await player.locator('[data-menu="captions"]').click();
+      await expect(player.getByRole("menuitemradio", { name: "English" })).toBeVisible();
+      await expect.poll(collisions).toEqual([]);
+      const menu = player.locator('[data-part="menu-content"]');
+      await expect(menu).toHaveJSProperty("scrollTop", 0);
+      await expect(menu.locator('[data-active] [data-part="menu-back"]')).toBeInViewport({ ratio: 0.99 });
+    });
+  }
+
   for (const width of [960, 560, 360]) {
     test(`keep every control inside the frame at ${width}px`, async ({ page }) => {
       await open(page, width);

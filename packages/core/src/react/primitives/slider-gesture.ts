@@ -32,7 +32,7 @@ interface Gesture {
 
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
 
-function createSliderGesture(handlers: () => SliderGestureHandlers) {
+function createSliderGesture(handlers: () => SliderGestureHandlers, precise: boolean) {
   let gesture: Gesture | null = null;
 
   const locate = (active: Gesture, x: number) =>
@@ -82,7 +82,11 @@ function createSliderGesture(handlers: () => SliderGestureHandlers) {
         slider.start(gesture.last);
         return;
       }
-      gesture.last = locate(gesture, event.clientX);
+      if (precise && gesture.relative) {
+        const factor = gesture.originY - event.clientY > 48 ? 0.2 : 1;
+        gesture.last = clamp(gesture.last + (event.clientX - gesture.originX) * factor / gesture.width);
+        gesture.originX = event.clientX;
+      } else gesture.last = locate(gesture, event.clientX);
       slider.move(gesture.last);
     },
     onPointerUp(event: PointerEvent<HTMLElement>) {
@@ -110,7 +114,7 @@ function createSliderGesture(handlers: () => SliderGestureHandlers) {
 }
 
 /** Pointer handling shared by sliders: mouse drags directly, touch waits to be sure. */
-export function useSliderGesture(handlers: () => SliderGestureHandlers) {
-  const [gesture] = useState(() => createSliderGesture(handlers));
+export function useSliderGesture(handlers: () => SliderGestureHandlers, precise = false) {
+  const [gesture] = useState(() => createSliderGesture(handlers, precise));
   return gesture;
 }

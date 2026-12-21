@@ -58,6 +58,14 @@ function ChapterLink({ start, title }: { start: number; title: string }) {
 - If the clipboard isn't available, the viewer sees that the link couldn't be copied. The message is announced to screen readers.
 - For a live stream, the button links to the stream without a time.
 
+## Share a clip
+
+Call `link(12.5, 25)` to open at 12.5 seconds and pause at 25 seconds. The viewer can resume. This shares a playback range without creating a new file.
+
+## Playlists
+
+With the playlist plugin, links include `?item=second&t=42`. Give each item a unique string `id` so links survive reordering. Items without IDs use their zero-based index. Set `itemParam` to change the parameter. Unknown items ignore the timestamp.
+
 ## API
 
 <PluginApi id="share" />

@@ -1,6 +1,18 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPlayer } from "../../src/core/player";
+import { AudioPlayer } from "../../src/audio/index";
+import { defaultPlugins } from "../../src/player/default-plugins";
+import { cinema, course, reels, live } from "../../src/presets/index";
+import { playlist } from "../../src/plugins/playlist/index";
+import { gestures } from "../../src/plugins/gestures/index";
+import { captionStyle } from "../../src/plugins/caption-style/index";
+import { annotations } from "../../src/plugins/annotations/index";
+import { speed } from "../../src/plugins/speed/index";
+import { screenLock } from "../../src/plugins/screen-lock/index";
+import { theater } from "../../src/plugins/theater/index";
+import { bookmarks } from "../../src/plugins/bookmarks/index";
+import { embeds, embedSource } from "../../src/plugins/embeds/index";
 import { ambient } from "../../src/plugins/ambient/index";
 import { captions } from "../../src/plugins/captions/index";
 import { fit, FitButton } from "../../src/plugins/fit/index";
@@ -595,6 +607,42 @@ describe("fit", () => {
     vi.spyOn(root, "getBoundingClientRect").mockReturnValue({ width, height } as DOMRect);
   };
 
+  it("zooms continuously without changing the layout and resets from the fit button", async () => {
+    const { video, player } = await mounted({ plugins: [fit({ maxZoom: 3 })] });
+    const pinch = (type: string, width: number) => {
+      video.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), {
+        touches: [{ clientX: 0, clientY: 0 }, { clientX: width, clientY: 0 }],
+      }));
+    };
+    pinch("touchstart", 100);
+    pinch("touchmove", 150);
+    expect(video.style.scale).toBe("1.5");
+    pinch("touchmove", 500);
+    expect(video.style.scale).toBe("3");
+    player.plugin(fit).commands.toggle();
+    expect(player.plugin(fit).state().zoomed).toBe(false);
+    expect(video.style.scale).toBe("");
+  });
+
+  it("ignores pinch jitter and switches fit in both directions", async () => {
+    const { root, video, player } = await mounted({ plugins: [fit({ pinch: true })] });
+    decoded(video, 1280, 720);
+    frame(root, 360, 640);
+    fireEvent.loadedMetadata(video);
+    const touch = (type: string, width: number) => {
+      const event = new Event(type, { cancelable: true });
+      Object.defineProperty(event, "touches", { value: [{ clientX: 0, clientY: 0 }, { clientX: width, clientY: 0 }] });
+      video.dispatchEvent(event);
+    };
+    touch("touchstart", 80);
+    touch("touchmove", 90);
+    expect(player.plugin(fit).state().mode).toBe("contain");
+    touch("touchmove", 120);
+    expect(player.plugin(fit).state().mode).toBe("cover");
+    touch("touchmove", 80);
+    expect(player.plugin(fit).state().mode).toBe("contain");
+  });
+
   it("writes the mode to the root and toggles it", async () => {
     const { player } = await mounted({ plugins: [fit()] });
     expect(player.attributes()["data-fit"]).toBe("contain");
@@ -683,6 +731,45 @@ Third`;
     return { player, video, rows, ...view };
   };
 
+  it("follows the exact selected track for two English files", async () => {
+    const { player } = await mounted({ plugins: [captions({ tracks: [
+      { src: "/en.vtt", language: "en", label: "English" },
+      { src: "/sdh.vtt", language: "en", label: "English SDH" },
+    ] }), transcript()] }, (video) => {
+      Object.defineProperty(video, "textTracks", { value: fakeList([fakeTextTrack("en"), fakeTextTrack("en")]) });
+    });
+    player.plugin(captions).commands.select("en-1");
+    await settle();
+    expect(fetch).toHaveBeenLastCalledWith(expect.stringContaining("/sdh.vtt"), expect.anything());
+  });
+
+  it("filters lines and jumps from search", async () => {
+    const { player, video } = await setup();
+    const view = render(<Transcript player={player} searchable />);
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "THIRD" } });
+    expect(view.container.querySelector("mark")?.textContent).toBe("Third");
+    fireEvent.keyDown(input, { key: "Enter" });
+    await settle();
+    expect(video.currentTime).toBe(8);
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(view.container.querySelectorAll("li")).toHaveLength(3);
+  });
+
+  it("keeps chronological search results for unordered or malformed VTT cues", async () => {
+    const text = "WEBVTT\n\n00:00:11.000 --> 00:00:14.000\nLine B\n\nbad --> bad\nInvalid\n\n00:00:01.000 --> 00:00:05.000\nLine A";
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: true, text: async () => text } as Response);
+    const { player, video } = await setup();
+    const view = render(<Transcript player={player} searchable />);
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "Line" } });
+    expect(view.container.querySelectorAll("li")).toHaveLength(2);
+    fireEvent.keyDown(input, { key: "Enter" });
+    await settle();
+    expect(video.currentTime).toBe(1);
+    expect(view.container.querySelector('[aria-current="true"]')?.textContent).toContain("Line A");
+  });
+
   it("needs a player outside the root", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() => render(<Transcript />)).toThrow(/player/);
@@ -748,5 +835,208 @@ Third`;
     // The button is about to go, so focus moves to the line it returned to.
     expect(document.activeElement).toBe(rows()[2]);
     expect(screen.queryByRole("button", { name: "Back to the current line" })).toBeNull();
+  });
+});
+
+describe("composed playback", () => {
+  it("recognizes supported embed URLs and leaves other hosts alone", () => {
+    expect(embedSource("https://youtu.be/abcdef12345")).toEqual({ name: "youtube", id: "abcdef12345" });
+    expect(embedSource("https://youtube.com/watch?v=abcdef12345")?.name).toBe("youtube");
+    expect(embedSource("https://player.vimeo.com/video/1234")?.id).toBe("1234");
+    expect(embedSource("https://example.org/1234")).toBeNull();
+    expect(embedSource("https://vimeo.com.evil.example/1234")).toBeNull();
+  });
+
+  it("controls a YouTube SDK player and disposes it when leaving the source", async () => {
+    const play = vi.fn();
+    const destroy = vi.fn();
+    const seek = vi.fn();
+    vi.stubGlobal("YT", { Player: class {
+      constructor(_host: HTMLElement, options: { events: { onReady(): void } }) {
+        queueMicrotask(options.events.onReady);
+      }
+      getDuration = () => 60;
+      getCurrentTime = () => 0;
+      playVideo = play;
+      seekTo = seek;
+      destroy = destroy;
+    } });
+    const { player, root, media } = await mounted({ src: "https://youtu.be/abcdef12345", plugins: [embeds()] });
+    await vi.waitFor(() => expect(media().status).toBe("ready"));
+    expect(media().provider).toBe("youtube");
+    await player.commands.play();
+    player.commands.seek(9);
+    expect(play).toHaveBeenCalled();
+    expect(seek).toHaveBeenCalledWith(9, true);
+    player.commands.setSource("/native.mp4");
+    await settle();
+    expect(destroy).toHaveBeenCalled();
+    expect(root.querySelector('[data-part="embed"]')).toBeNull();
+  });
+
+  it("loads Vimeo metrics through the SDK and forwards playback", async () => {
+    const play = vi.fn(async () => {});
+    vi.stubGlobal("Vimeo", { Player: class {
+      on() {}
+      async ready() {}
+      async getDuration() { return 55; }
+      play = play;
+      async destroy() {}
+    } });
+    const { player, media } = await mounted({ src: "https://vimeo.com/1234", plugins: [embeds()] });
+    await vi.waitFor(() => expect(media().status).toBe("ready"));
+    expect(media().duration).toBe(55);
+    await player.commands.play();
+    expect(play).toHaveBeenCalled();
+  });
+  it("provides a keyboard accessible compact audio transport", async () => {
+    const view = render(<AudioPlayer src="/song.mp3" />);
+    await settle();
+    expect(view.getByRole("slider")).toBeTruthy();
+    fireEvent.click(view.getByRole("button", { name: "Play" }));
+    await settle();
+    expect(view.getByRole("button", { name: "Pause" })).toBeTruthy();
+  });
+  it("bookmarks by stable ID and clears individual times", async () => {
+    const plugins = [bookmarks({ key: "test" })];
+    const first = await mounted({ src: { id: "a", src: "/one.mp4" }, plugins });
+    first.player.commands.seek(12.5);
+    first.player.plugin(bookmarks).commands.add();
+    first.player.plugin(bookmarks).commands.add();
+    const second = await mounted({ src: { id: "a", src: "/two.mp4" }, plugins });
+    const marks = second.player.plugin(bookmarks);
+    expect(marks.state().times).toEqual([12]);
+    marks.commands.jump(12);
+    expect(second.video.currentTime).toBe(12);
+    marks.commands.remove(12);
+    expect(marks.state().times).toEqual([]);
+  });
+
+  it("shows a timed prompt, pauses once and supports a new schedule", async () => {
+    const { player } = await mounted({ plugins: [annotations({
+      items: [{ start: 5, end: 10, pause: true, content: "Quiz" }],
+    })] });
+    await player.commands.play();
+    player.commands.seek(6);
+    await settle();
+    const notes = player.plugin(annotations);
+    expect(notes.state().current?.content).toBe("Quiz");
+    expect(player.getState().media.paused).toBe(true);
+    notes.commands.replace([]);
+    expect(notes.state().current).toBeNull();
+  });
+
+  it("exits theater and screen lock on Escape", async () => {
+    const { player } = await mounted({ plugins: [theater(), screenLock()] });
+    player.plugin(screenLock).commands.lock();
+    player.plugin(theater).commands.toggle();
+    expect(player.attributes()["data-screen-locked"]).toBe("");
+    expect(player.attributes()["data-theater"]).toBe("");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(player.plugin(theater).state().active).toBe(false);
+    expect(player.plugin(screenLock).state().locked).toBe(false);
+  });
+
+  it("updates rates and touch distances without replacing the player", async () => {
+    const { player, video, root } = await mounted({ plugins: [speed(), gestures({ swipe: true })] });
+    player.plugin(speed).commands.setRates([1, 1.75, 1.75, -1]);
+    player.plugin(speed).commands.faster();
+    expect(video.playbackRate).toBe(1.75);
+    player.plugin(gestures).commands.setSeekStep(3);
+    const tap = { pointerType: "touch", button: 0, clientX: 70, clientY: 20 };
+    for (let count = 0; count < 3; count++) {
+      fireEvent.pointerDown(video, tap);
+      fireEvent.pointerUp(video, tap);
+    }
+    expect(video.currentTime).toBe(6);
+    Object.defineProperty(root, "clientWidth", { value: 200 });
+    fireEvent.pointerDown(video, tap);
+    fireEvent.pointerMove(video, { ...tap, clientX: 120 });
+    expect(video.currentTime).toBe(6);
+    fireEvent.pointerUp(video, { ...tap, clientX: 120 });
+    expect(video.currentTime).toBeGreaterThan(6);
+  });
+
+  it("steps by a configured frame while paused", async () => {
+    const { root, video } = await mounted({ plugins: [hotkeys({ frameRate: 25 })] });
+    fireEvent.keyDown(root, { key: "." });
+    expect(video.currentTime).toBeCloseTo(0.04);
+    fireEvent.keyDown(root, { key: "," });
+    expect(video.currentTime).toBeCloseTo(0);
+  });
+  it("installs configured defaults only once and creates each preset", () => {
+    const player = createPlayer({ plugins: defaultPlugins({ pip: false, captions: { language: "fr" } }) });
+    expect(player.has("pip")).toBe(false);
+    expect(player.plugin(captions).state().language).toBe("fr");
+    for (const preset of [cinema, course, reels, live]) {
+      expect(createPlayer({ plugins: preset() }).has("idle")).toBe(true);
+    }
+  });
+
+  it("stops a shared clip once and allows the viewer to continue", async () => {
+    const { player } = await mounted({ plugins: [share()] });
+    const link = player.plugin(share).commands.link(2, 7);
+    window.history.replaceState(null, "", link);
+    const clip = await mounted({ plugins: [share()] });
+    expect(clip.video.currentTime).toBe(2);
+    await clip.player.commands.play();
+    clip.player.commands.seek(7);
+    await settle();
+    expect(clip.media().paused).toBe(true);
+    await clip.player.commands.play();
+    clip.player.commands.seek(8);
+    await settle();
+    expect(clip.media().paused).toBe(false);
+  });
+
+  it("round trips a timestamp to the selected episode", async () => {
+    const plugins = [share(), playlist({ items: [{ src: "/1.mp4" }, { src: "/2.mp4", id: "second" }] })];
+    const { player } = await mounted({ plugins });
+    player.plugin(playlist).commands.select(1, false);
+    const link = player.plugin(share).commands.link(42);
+    expect(new URL(link).searchParams.get("item")).toBe("second");
+    window.history.replaceState(null, "", link);
+    const second = await mounted({ plugins });
+    expect(second.player.plugin(playlist).state().index).toBe(1);
+    expect(second.video.currentTime).toBe(42);
+  });
+
+  it("remembers caption settings per profile and safely resets them", async () => {
+    const remember = "demo:caption-style";
+    const plugins = [captions(), captionStyle({ remember, size: 110 })];
+    const first = await mounted({ plugins });
+    first.player.plugin(captionStyle).commands.update({ size: 999, top: true, color: "bad" });
+    const next = await mounted({ plugins });
+    const style = next.player.plugin(captionStyle);
+    expect(style.state().appearance).toMatchObject({ size: 200, top: true, color: "#ffffff" });
+    style.commands.reset();
+    expect(style.state().appearance.size).toBe(110);
+    expect(localStorage.getItem(remember)).toBeNull();
+  });
+
+  it("applies and resets appearance independently", async () => {
+    const { root, player } = await mounted({ plugins: [captions(), captionStyle()] });
+    const controls = player.plugin(captionStyle).commands;
+    controls.update({ top: true, size: 150 });
+    await settle();
+    expect(root.style.getPropertyValue("--rv-caption-scale")).toBe("1.5");
+    expect(root.hasAttribute("data-caption-top")).toBe(true);
+    controls.reset();
+    await settle();
+    expect(root.hasAttribute("data-caption-top")).toBe(false);
+  });
+
+  it("restores the selected speed on touch cancellation", async () => {
+    const { root, player, video } = await mounted({ plugins: [gestures({ holdRate: 2 })] });
+    await player.commands.play();
+    player.commands.setRate(1.5);
+    await settle();
+    vi.useFakeTimers();
+    fireEvent.pointerDown(video, { pointerType: "touch", button: 0 });
+    vi.advanceTimersByTime(401);
+    expect(root.dataset.gesture).toBe("2×");
+    expect(video.playbackRate).toBe(2);
+    fireEvent.pointerCancel(video);
+    expect(video.playbackRate).toBe(1.5);
   });
 });

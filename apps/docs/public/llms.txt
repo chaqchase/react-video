@@ -1,0 +1,18 @@
+# React Video Kit
+
+> A composable React media player. Use ESM imports and React 18.2 or later. Create plugins in a client module and import react-video-kit/styles.css.
+
+## Start here
+
+- [Getting started](https://react-video-kit.chaqchase.com/docs/v4/getting-started)
+- [Player and presets](https://react-video-kit.chaqchase.com/docs/v4/composition/player)
+- [Sources](https://react-video-kit.chaqchase.com/docs/v4/concepts/sources)
+- [Plugins](https://react-video-kit.chaqchase.com/docs/v4/plugins)
+- [Headless composition](https://react-video-kit.chaqchase.com/docs/v4/composition/headless)
+- [Building plugins](https://react-video-kit.chaqchase.com/docs/v4/recipes/writing-a-plugin)
+- [Accessibility](https://react-video-kit.chaqchase.com/docs/v4/accessibility)
+- [Migration](https://react-video-kit.chaqchase.com/docs/v4/migration)
+
+## Integration rules
+
+Install each plugin once. Configure built-ins through defaultPlugins(options). HLS and DASH engines are optional peer dependencies. Use the clock for time updates. Keep signed URLs out of persistent keys by setting a stable source ID.

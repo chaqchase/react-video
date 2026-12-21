@@ -35,6 +35,7 @@ export async function GET(_request: Request, props: { params: Promise<{ playlist
     headers: {
       "Content-Type": "application/vnd.apple.mpegurl",
       "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
     },
   });
 }

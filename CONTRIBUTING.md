@@ -23,6 +23,7 @@ CI runs these, and all of them feed the single required `ci-ok` check.
 | `pnpm lint:pkg` | `publint` and `attw` against the packed tarball |
 | `pnpm --filter react-video-kit test:treeshake` | Unused parts drop out in esbuild, Rollup, and webpack |
 | `pnpm test:ssr` | Packed tarball in real Next.js apps, including Turbopack tree-shaking |
+| `pnpm --filter docs check` | Generated plugin data, example registration, docs links TypeScript compilation of playground output, exported project bundles and public demo media range requests |
 | `pnpm test:e2e` | Docs examples in Chrome, Firefox, and WebKit |
 
 Without Chrome installed, the `chrome` Playwright project falls back to bundled Chromium, which can't play H.264. Set `E2E_CHROME_CHANNEL=chrome` when Chrome is available.
@@ -38,6 +39,10 @@ CI can't reach hardware or real services, so nothing below has run yet. The publ
 - **iPhone and iPad:** native HLS and `preferEngine`, DASH through Managed Media Source, native fullscreen and its caption handover, subtitles from native HLS, native live, touch gestures, the 4 second idle wait, the autoplay muted fallback, and keeping autoplay permission between playlist items. Neither ad engine has run on these devices.
 - **Desktop Safari:** fullscreen, which WebKit won't enter headless, and picture in picture's presentation mode. Audio tracks from a real multi-language stream. Whether AirPlay can send protected content.
 - **Any browser:** picture in picture and orientation locking, which only have simulated or no tests. The autoplay fallback against a browser's real refusal. Managed Media Source. Lock screens, notifications, and hardware media keys through Media Session.
+- **Touch controls** — On iOS and Android, cancel a hold with a second touch, swipe across a seekable video, scroll vertically, pinch a mismatched frame, and verify the screen lock releases. Check that ending a hold restores the selected speed.
+- **Hosted players** — Try public YouTube and Vimeo videos after consent. Check SDK loading, a blocked script, seeking and changing source during playback. Confirm that leaving the iframe stops audio.
+- **Account progress** — Test two sessions with the same content ID and different signed URLs. Check restart, resume, declined prompts, network failure and clearing progress near the end.
+- **Playground** — After publishing, open a StackBlitz project from each template. Confirm the generated player starts with its sample assets or documented stream placeholders. Keep private URLs out of exported files.
 - **AirPlay:** the real picker and a real device.
 - **Chromecast:** a session with the real Cast SDK and a real device, plus DRM over Cast on the default and a custom receiver.
 - **Ads:** `ima()` against Google's real SDK and real ad tags, including its countdown, skip button, and any mid-roll or post-roll.

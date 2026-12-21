@@ -55,12 +55,12 @@ export function ReplayIcon(props: IconProps) {
 export function VolumeIcon(props: IconProps) {
   return (
     <Icon viewBox="0 0 512 512" {...props}>
-      <path d="M232,416a24,24,0,0,1-14-5,8,8,0,0,1-1-1L126,336H56a24,24,0,0,1-24-24V200a24,24,0,0,1,24-24h70l91-75a8,8,0,0,1,1-1A24,24,0,0,1,256,120V392a24,24,0,0,1-24,24ZM126,336Zm0-160Z" />
-      <path data-wave="slash" d="M452,38c-10-10-26-9-35,0L76,386c-10,10-9,26,0,35c5,5,11,7,17,7c6,0,13-3,18-8L453,73C462,63,462,48,452,38z" />
-      <g data-wave="all">
-        <path data-wave="low" d="M320,336a16,16,0,0,1-14-23c9-19,14-38,14-57,0-19-5-38-14-57a16,16,0,0,1,29-15C346,208,352,231,352,256c0,24-6,48-18,71A16,16,0,0,1,320,336Z" />
-        <path data-wave="mid" d="M368,384a16,16,0,0,1-14-24C373,327,384,300,384,256c0-44-11-72-30-104a16,16,0,0,1,28-16C403,172,416,205,416,256c0,50-13,83-34,120A16,16,0,0,1,368,384Z" />
-        <path data-wave="high" d="M416,432a16,16,0,0,1-13-25C430,365,448,324,448,256c0-67-18-109-45-151a16,16,0,1,1,27-17C460,135,480,182,480,256c0,65-15,114-51,169A16,16,0,0,1,416,432Z" />
+      <path d="M32 200q0-24 24-24h70l91-75q39-22 39 19v272q0 41-39 19l-91-75H56q-24 0-24-24Z" />
+      <path data-wave="slash" d="M94 404 434 56" stroke="currentColor" strokeWidth="50" strokeLinecap="round" />
+      <g data-wave="all" fill="none" stroke="currentColor" strokeWidth="32" strokeLinecap="round">
+        <path data-wave="low" d="M320 192q32 64 0 128" />
+        <path data-wave="mid" d="M368 144q64 112 0 224" />
+        <path data-wave="high" d="M416 96q96 160 0 320" />
       </g>
     </Icon>
   );
@@ -114,9 +114,13 @@ export function PipExitIcon(props: IconProps) {
 export function SettingsIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <circle cx="5" cy="12" r="1.9" />
-      <circle cx="12" cy="12" r="1.9" />
-      <circle cx="19" cy="12" r="1.9" />
+      <path
+        data-icon="gear"
+        display="none"
+        fillRule="evenodd"
+        d="M10 2h4l.6 2.4 2.7 1.5 2.4-.7 2 3.6-1.7 1.8v2.8l1.7 1.8-2 3.6-2.4-.7-2.7 1.5L14 22h-4l-.6-2.4-2.7-1.5-2.4.7-2-3.6L4 13.4v-2.8L2.3 8.8l2-3.6 2.4.7 2.7-1.5ZM12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8"
+      />
+      <path d="M5 12h.01M12 12h.01M19 12h.01" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" />
     </Icon>
   );
 }
@@ -167,8 +171,14 @@ export function CaptionsIcon(props: IconProps) {
   return (
     <Icon {...props}>
       <path
+        data-icon="subtitles"
+        display="none"
         fillRule="evenodd"
-        d="M5 4a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H5Zm3.750 5a3 3 0 1 0 2.120 5.120 1 1 0 1 0-1.410-1.410 1 1 0 1 1 0-1.420 1 1 0 0 0 1.410-1.410A3 3 0 0 0 8.750 9Zm6.500 0a3 3 0 1 0 2.120 5.120 1 1 0 1 0-1.410-1.410 1 1 0 1 1 0-1.420 1 1 0 0 0 1.410-1.410A3 3 0 0 0 15.250 9Z"
+        d="M1 3h22v15h-8l-3 3-3-3H1ZM3 5v11h7l2 2 2-2h7V5ZM6 8h5v2H6Zm7 0h5v2h-5Zm-7 4h12v2H6Z"
+      />
+      <path
+        fillRule="evenodd"
+        d="M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM11 10a3 3 0 1 0 0 4l-1.3-1a1.4 1.4 0 1 1 0-2ZM17.5 10a3 3 0 1 0 0 4l-1.3-1a1.4 1.4 0 1 1 0-2Z"
       />
     </Icon>
   );

@@ -2,7 +2,7 @@
 
 A React video player you compose from a small kernel and the plugins you pick.
 
-- **Costs what you use.** About 5 KB for the kernel and 17 KB for a complete player (brotli, without React). Each plugin is its own import, and unused ones add nothing.
+- **Costs what you use.** About 6 KB for the kernel and 21 KB for a complete player (brotli, without React). Each plugin is its own import, and unused ones add nothing.
 - **Playback doesn't render React.** Time never enters the store, so a playing video causes no React commits.
 - **HLS, DASH, live, casting, ads, DRM, captions, playlists, and more,** all as plugins, with engines loaded only when a source needs them.
 - **Compose at any level:** a ready-made player, styled parts, or headless primitives.
@@ -45,14 +45,32 @@ const plugins = [hls(), ...defaultPlugins()];
 <VideoPlayer src="/stream.m3u8" plugins={plugins} />;
 ```
 
+## Configure a player
+
+Pass options to each default once. To leave a plugin out, pass `false`. A preset returns a complete plugin list.
+
+```tsx
+import { reels } from "react-video-kit/presets";
+import { fit } from "react-video-kit/fit";
+
+const plugins = [
+  ...reels({ gestures: { swipe: true, holdRate: 2 } }),
+  fit({ maxZoom: 3 }),
+];
+```
+
+Use `cinema` for long-form video, `course` for lessons, `reels` for a scrolling feed, or `live` with your streaming engine. The [lesson example](https://react-video-kit.chaqchase.com/examples/lesson) combines transcript search, saved moments, annotations and caption appearance.
+
+For frequently renewed media URLs, set a stable content ID on the source, such as `src={{ id: "lesson-12", src: signedUrl }}`. The [persistence plugin](https://react-video-kit.chaqchase.com/docs/v4/plugins/persistence) supports local storage or an account progress adapter.
+
 ## Docs
 
-Docs, the plugin gallery, and a playground are on the [website](https://react-vide-kit.chaqchase.com).
+Docs, the plugin gallery, and a playground are on the [website](https://react-video-kit.chaqchase.com).
 
-- [Getting started](https://react-vide-kit.chaqchase.com/docs/v4/getting-started)
-- [Plugins](https://react-vide-kit.chaqchase.com/docs/v4/plugins)
-- [Migrating from version 3](https://react-vide-kit.chaqchase.com/docs/v4/migration)
-- [Version 3 docs](https://react-vide-kit.chaqchase.com/docs/v3)
+- [Getting started](https://react-video-kit.chaqchase.com/docs/v4/getting-started)
+- [Plugins](https://react-video-kit.chaqchase.com/docs/v4/plugins)
+- [Migrating from version 3](https://react-video-kit.chaqchase.com/docs/v4/migration)
+- [Version 3 docs](https://react-video-kit.chaqchase.com/docs/v3)
 
 ## What's been tested
 

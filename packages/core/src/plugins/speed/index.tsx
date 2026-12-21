@@ -24,7 +24,7 @@ export const speed = definePlugin("speed", (options: SpeedOptions = {}) => {
     commands(context) {
       const step = (direction: 1 | -1) => {
         const { rate } = context.media();
-        const sorted = [...rates].sort((a, b) => a - b);
+        const sorted = [...context.state().rates].sort((a, b) => a - b);
         const next =
           direction > 0
             ? sorted.find((candidate) => candidate > rate)
@@ -32,6 +32,11 @@ export const speed = definePlugin("speed", (options: SpeedOptions = {}) => {
         if (next !== undefined) context.commands.setRate(next);
       };
       return {
+        /** Replace available rates while preserving the current speed. */
+        setRates(values: readonly number[]) {
+          const rates = [...new Set(values.filter((rate) => rate > 0 && Number.isFinite(rate)))];
+          if (rates.length) context.set({ rates });
+        },
         /** Sets the playback rate, which doesn't have to be one of `rates`. */
         set: (rate: number) => context.commands.setRate(rate),
         /** Moves up to the next higher rate in `rates`, if there is one. */

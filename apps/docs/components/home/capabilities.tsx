@@ -19,12 +19,13 @@ function Card({ title, children, art, className = "" }: { title: string; childre
 }
 
 /** A small player, drawn with the same glass and the same frame as the real one. */
-function Frame({ children, dir }: { children: ReactNode; dir?: "ltr" | "rtl" }) {
+function Frame({ children, scene, dir }: { children: ReactNode; scene: number; dir?: "ltr" | "rtl" }) {
   return (
     <div
       dir={dir}
       aria-hidden="true"
-      className="relative aspect-video w-full max-w-[330px] overflow-hidden rounded-[14px] bg-[url(/media/poster.jpg)] bg-cover bg-center text-white"
+      style={{ backgroundImage: `url(/media/episodes/${scene}.jpg)` }}
+      className="relative aspect-video w-full max-w-[330px] overflow-hidden rounded-[14px] bg-cover bg-center text-white"
     >
       <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/60" />
       {children}
@@ -67,7 +68,7 @@ function Ladder() {
 
 function LiveArt() {
   return (
-    <Frame>
+    <Frame scene={3}>
       <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#d70015] px-2.5 py-1 text-[11px] font-semibold tracking-wide">
         <span className="live-dot size-1.5 rounded-full bg-white" />
         LIVE
@@ -87,7 +88,7 @@ function LiveArt() {
 
 function AdArt() {
   return (
-    <Frame>
+    <Frame scene={6}>
       <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 text-[12px]">
         <span className={`${glass} px-3 py-1.5 tabular-nums`}>Ad · 0:06</span>
         <span className="ad-skip relative grid h-[29px] w-[88px] rounded-full bg-white font-semibold text-[#1d1d1f]">
@@ -140,7 +141,7 @@ function DrmArt() {
 function CastArt() {
   return (
     <div className="w-full max-w-[330px]" aria-hidden="true">
-      <Frame>
+      <Frame scene={4}>
         <div className="absolute top-2.5 right-2.5 flex gap-1.5">
           <span className={`${glass} grid size-7 place-items-center`}>
             <AirPlayIcon width={15} height={15} />
@@ -233,7 +234,7 @@ function Languages() {
   return (
     <div className="flex w-full flex-col items-center gap-3">
       <div className="w-full max-w-[270px]">
-        <Frame dir={dir}>
+        <Frame scene={5} dir={dir}>
           <span className={`${glass} absolute start-2.5 top-2.5 px-2.5 py-1 text-[11px]`}>{title}</span>
           <p key={language} className="caption-in absolute inset-x-3 bottom-3 text-center text-[13px] font-medium [text-shadow:0_1px_3px_rgb(0_0_0/0.7)]">
             {cue}

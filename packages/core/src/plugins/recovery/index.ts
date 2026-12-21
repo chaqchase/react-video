@@ -1,9 +1,11 @@
 import { definePlugin } from "../../core/plugin";
-import type { MediaErrorInfo } from "../../core/types";
+import type { MediaErrorInfo, SourceObject } from "../../core/types";
 
 export interface RecoveryOptions {
   /** How many times to retry a failure before reporting it. */
   retries?: number;
+  /** Renew an expiring single-file or stream URL before an automatic retry. */
+  renew?: (source: SourceObject) => Promise<string>;
   /** The first wait in milliseconds, doubling for each retry. */
   delay?: number;
   /** Decides which errors are worth retrying. By default, those marked `retryable`. */
@@ -88,6 +90,13 @@ export const recovery = definePlugin("recovery", (options: RecoveryOptions = {})
           context.set({ retrying: false });
         }
       );
+    },
+    gates: {
+      async load(request, next, context) {
+        if (!options.renew || !context.state().retrying || request.renditions) return next(request);
+        const src = await options.renew(request.source);
+        return next({ ...request, source: { ...request.source, src } });
+      },
     },
     source(context, { src }) {
       // Its own reload keeps counting, even through a list of fallbacks.

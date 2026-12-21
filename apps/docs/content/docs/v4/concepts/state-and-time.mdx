@@ -5,6 +5,10 @@ description: How the player stays fast while a video plays.
 
 Most players re-render on each `timeupdate`. This one doesn't render at all during playback. The [home page](/#performance) has a live meter counting React commits, so you can watch it stay at zero.
 
+Watch the time and timeline fill while the video plays.
+
+<Demo slug="compose-parts" />
+
 Two rules make this work:
 
 1. **Time never enters the store.** Current time isn't React state, so nothing subscribes to it by accident.

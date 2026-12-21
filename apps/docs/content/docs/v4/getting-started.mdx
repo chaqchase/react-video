@@ -159,6 +159,32 @@ export function Intro() {
 }
 ```
 
+## Build a player in the playground
+
+Open the [playground](/playground) and choose **Starter templates** to try Cinema, Course, Shorts or Live. Choosing a template replaces the current configuration. Use **Minimal** to reorder controls, then open **Playback diagnostics** to try commands and inspect the active provider. Enable **Stats for nerds** for buffer, frame and live latency readings.
+
+Changing the layout or switching plugins preserves mute, volume and playback speed. **Frame aspect** changes the frame around the video. A landscape clip in a portrait frame has space above and below it. Choose **Use vertical sample** under Source to see a portrait clip. In landscape on a phone, code and options appear beside the preview.
+
+Playlist and Episodes use their own videos. Turn both off to return to the previous single source. Minimal includes Previous and Next when a playlist is active. Its controls can wrap onto separate rows on small screens.
+
+Drop a file into **Try your own video** or paste an HTTPS address. The browser reads local files directly. Changing themes keeps your preview media in place. Remote media still contacts the host and needs to allow playback from this site. Shared links, copied code and StackBlitz projects omit your preview address. The generated player uses example paths, so replace them with your own media, caption tracks and streaming configuration.
+
+**View code** shows the component, theme overrides and dependencies. StackBlitz uses the published package. Features in a development checkout require a release containing those features.
+
+## Configure defaults or use a preset
+
+Pass options once per plugin to avoid installing it twice. Disable a default with `false`.
+
+```tsx
+import { defaultPlugins } from "react-video-kit/player";
+import { course } from "react-video-kit/presets";
+
+const custom = defaultPlugins({ speed: { rates: [0.75, 1, 1.5, 2] }, pip: false });
+const lessons = course({ hotkeys: { seekStep: 5 } });
+```
+
+Pass either array as the player’s `plugins` prop. The package also exports `cinema`, `reels` and `live` from the presets entry. Supply the appropriate streaming engine for live playback. For a course, provide caption tracks and render the [transcript](/docs/v4/plugins/transcript) beside the player.
+
 ## Next steps
 
 <Cards>

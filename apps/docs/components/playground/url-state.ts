@@ -13,7 +13,17 @@ export interface Tokens {
   control: number;
 }
 
+export const BAR = ["PlayPause", "Timeline", "Time", "Mute"] as const;
+export type BarControl = typeof BAR[number];
+export const DEFAULT_BAR = BAR.slice(0, 3);
+
 export interface PlaygroundState {
+  bar?: BarControl[];
+  /** Kept out of shared links and generated source. */
+  previewUrl?: string;
+  previewId?: string;
+  touch?: boolean;
+  feed?: boolean;
   source: SourceId;
   plugins: string[];
   layout: Layout;
@@ -44,7 +54,12 @@ const number = (value: string | null, min: number, max: number, fallback: number
 export function parseConfig(params: URLSearchParams): PlaygroundState {
   const accent = params.get("accent");
   const plugins = params.get("p");
+  const bar = [...new Set(params.get("bar")?.split(",").filter((item): item is BarControl =>
+    BAR.some((allowed) => allowed === item)))];
   return {
+    bar: bar.includes("PlayPause") ? bar : undefined,
+    touch: params.get("touch") === "1",
+    feed: params.get("feed") === "1",
     source: oneOf(params.get("s"), ["mp4", "vertical", "hls", "dash", "live", "dvr", "drm"], DEFAULTS.source),
     plugins: plugins === null ? DEFAULTS.plugins : plugins.split(",").filter(Boolean),
     layout: oneOf(params.get("l"), ["complete", "minimal"], DEFAULTS.layout),
@@ -66,6 +81,9 @@ export function serializeConfig(state: PlaygroundState) {
   const set = (key: string, value: string, fallback: string) => {
     if (value !== fallback) params.set(key, value);
   };
+  if (state.bar) set("bar", state.bar.join(","), DEFAULT_BAR.join(","));
+  if (state.touch) params.set("touch", "1");
+  if (state.feed) params.set("feed", "1");
   set("s", state.source, DEFAULTS.source);
   set("p", [...state.plugins].sort().join(","), [...DEFAULTS.plugins].sort().join(","));
   set("l", state.layout, DEFAULTS.layout);

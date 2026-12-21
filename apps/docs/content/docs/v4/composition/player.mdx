@@ -36,17 +36,30 @@ With no plugins at all, it's still a working player with play, volume, time, and
 | [`pip()`](/docs/v4/plugins/pip) | Picture in picture |
 | [`fullscreen()`](/docs/v4/plugins/fullscreen) | Fullscreen |
 
-It's only a function returning an array, so add to it, or list your own instead. A captions list needs its options, so replace the default in that case:
+Pass options by plugin name or use `false` to disable a default. Import plugins individually for the smallest bundle.
 
 ```tsx
-const plugins = [
-  hls(),
-  captions({ tracks: [{ src: "/en.vtt", language: "en", label: "English" }] }),
-  ...defaultPlugins().filter((plugin) => plugin.name !== "captions"),
-];
+const plugins = defaultPlugins({
+  captions: { tracks: [{ src: "/en.vtt", language: "en", label: "English" }] },
+  gestures: { holdRate: 2, swipe: true },
+  pip: false,
+});
 ```
 
-Importing `defaultPlugins` costs all nine plugins. Listing them yourself means you only pay for the ones you list.
+## Presets
+
+```tsx
+import { cinema, course, reels, live } from "react-video-kit/presets";
+
+const plugins = cinema({ gestures: { holdRate: 2 } });
+```
+
+- `cinema()` adds fit, resume and system media keys.
+- `course()` adds resume and a transcript when captions are enabled. [Render the list](/docs/v4/plugins/transcript) beside the player.
+- `reels()` reserves portrait space, loops and starts playback at 65% visibility. Use one player per item.
+- `live()` adds live controls and system media keys and turns off speed by default. Add your HLS or DASH provider separately.
+
+Each preset includes the defaults. Pass the result directly to `plugins`.
 
 ## Give it a title
 

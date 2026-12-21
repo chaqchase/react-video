@@ -59,6 +59,47 @@ describe("playlist", () => {
     { src: "/three.mp4", title: "Three" },
   ];
 
+  it("warms only the next file near the end and releases it on navigation", async () => {
+    const { player, video } = await mounted({ plugins: [playlist({ items, preloadNext: true })] });
+    await player.commands.play();
+    const create = vi.spyOn(document, "createElement");
+    try {
+      video.currentTime = 30;
+      player.clock.sync();
+      expect(create).not.toHaveBeenCalledWith("video");
+      video.currentTime = 53;
+      player.clock.sync();
+      player.clock.sync();
+      const requests = create.mock.results.filter(({ value }) => value instanceof HTMLVideoElement);
+      expect(requests).toHaveLength(1);
+      const warm = requests[0]?.value as HTMLVideoElement;
+      expect(warm.preload).toBe("metadata");
+      expect(warm.src).toContain("/two.mp4");
+      const release = vi.spyOn(warm, "load");
+      player.plugin(playlist).commands.next();
+      await settle();
+      expect(release).toHaveBeenCalled();
+    } finally { create.mockRestore(); }
+  });
+
+  it("avoids speculative requests for remote media and data saver", async () => {
+    for (const src of ["https://external.test/next.mp4", "/next.mp4", "/live.m3u8"]) {
+      const queue = [items[0]!, { src }];
+      const { player, video } = await mounted({ plugins: [playlist({ items: queue, preloadNext: true })] });
+      await player.commands.play();
+      vi.stubGlobal("navigator", { connection: { saveData: src === "/next.mp4" } });
+      const create = vi.spyOn(document, "createElement");
+      try {
+        video.currentTime = 55;
+        player.clock.sync();
+        expect(create).not.toHaveBeenCalledWith("video");
+      } finally {
+        create.mockRestore();
+        vi.unstubAllGlobals();
+      }
+    }
+  });
+
   it("loads the first item, and sets its poster", async () => {
     const { video, media } = await mounted({ plugins: [playlist({ items })] });
     expect(media().source?.src).toBe("/one.mp4");
@@ -299,6 +340,9 @@ describe("chromecast", () => {
         AutoJoinPolicy: { ORIGIN_SCOPED: "origin" },
         media: {
           DEFAULT_MEDIA_RECEIVER_APP_ID: "default",
+          TrackType: { TEXT: "TEXT" },
+          TextTrackType: { SUBTITLES: "SUBTITLES" },
+          Track: class { constructor(public trackId: number, public type: string) {} },
           MediaInfo: class { metadata?: unknown; constructor(public src: string, public type: string) {} },
           LoadRequest: class { currentTime?: number; autoplay?: boolean; constructor(public media: { src: string; metadata?: { title?: string } }) {} },
           GenericMediaMetadata: class { title?: string; },
@@ -333,6 +377,25 @@ describe("chromecast", () => {
     expect(player.plugin(chromecast).state().available).toBe(true);
     cast.emit("castState", { castState: "NO_DEVICES" });
     expect(player.plugin(chromecast).state().available).toBe(false);
+  });
+
+  it("sends opt-in subtitles, speed and receiver metadata on handoff", async () => {
+    const cast = fakeCast();
+    const { player } = await mounted({ src: "/a.mp4", plugins: [chromecast({
+      receiverId: "receiver",
+      sendRate: true,
+      subtitles: () => [{ src: "/en.vtt", label: "English", language: "en", active: true }],
+      customData: () => ({ episode: 7 }),
+    })] });
+    player.commands.setRate(1.5);
+    cast.startSession();
+    await settle();
+    expect(cast.session.loadMedia).toHaveBeenCalledWith(expect.objectContaining({
+      activeTrackIds: [1], playbackRate: 1.5, customData: { episode: 7 },
+      media: expect.objectContaining({ tracks: [expect.objectContaining({
+        language: "en", trackContentType: "text/vtt", trackContentId: expect.stringContaining("/en.vtt"),
+      })] }),
+    }));
   });
 
   it("hands playback over from where it was, and takes it back afterwards", async () => {

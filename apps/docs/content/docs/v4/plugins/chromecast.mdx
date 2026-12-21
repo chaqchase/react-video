@@ -70,7 +70,18 @@ When a session starts, the plugin sends:
 - The `title`, if there is one.
 - The current position, so playback carries on from there, with autoplay on.
 
-It doesn't send DRM configuration, caption tracks, or speed.
+By default the sender omits captions, speed and DRM configuration. For a receiver that supports them, opt into external WebVTT tracks and a starting speed. The receiver must be able to fetch the caption URLs. The first track marked active is selected on load.
+
+```tsx
+chromecast({
+  sendRate: true,
+  subtitles: () => [
+    { src: "/en.vtt", label: "English", language: "en", active: true },
+  ],
+});
+```
+
+With a custom `receiverId`, use `customData(source)` for receiver metadata such as a content ID. Your receiver handles its own protected playback and authorization. Never include credentials in that metadata. Runtime rate and caption changes on the sender remain local.
 
 ## DRM
 

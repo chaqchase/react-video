@@ -3,6 +3,8 @@ import type { Clock } from "./clock";
 import type { Scope } from "./scope";
 
 export interface SourceObject {
+  /** Stable content identity across expiring playback URLs. */
+  id?: string;
   /** URL of the media file or stream. */
   src: string;
   /** MIME type, used instead of the URL's extension to choose a provider. */

@@ -90,6 +90,12 @@ const cues = useVideoState(transcript, (state) => state.cues);
 - Each line reads in its own direction, so an Arabic track lays out right to left on any page.
 - Tracks listed in `captions({ tracks })` are fetched by the plugin, so a file on another origin needs CORS. Tracks inside an HLS or DASH stream come from the browser, which only delivers their lines while captions are on.
 
+## Search
+
+Render `<Transcript player={player} searchable />` to filter by a literal phrase. The first match in each line is highlighted. Enter jumps to the first result, Down moves focus into the results and Escape clears the search field.
+
+If the transcript loads first, selecting a line queues the jump until video metadata arrives. A later selection replaces the earlier one. Changing the video clears the queued jump.
+
 ## API
 
 <PluginApi id="transcript" />

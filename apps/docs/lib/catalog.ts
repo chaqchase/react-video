@@ -37,6 +37,7 @@ export const PLUGINS: readonly PluginDefinition[] = [
     ],
   })`,
   },
+  { id: "caption-style", entry: "caption-style", factory: "captionStyle", needs: ["captions"], title: "Caption appearance", blurb: "Fonts, colors, opacity and placement", group: "Menus", code: "captionStyle()" },
   { id: "audio-tracks", entry: "audio-tracks", factory: "audioTracks", title: "Audio tracks", blurb: "Languages and descriptions", group: "Menus", code: "audioTracks()" },
   { id: "chapters", entry: "chapters", factory: "chapters", title: "Chapters", blurb: "Segments on the timeline", group: "Timeline", code: `chapters({ src: "/chapters.vtt" })` },
   { id: "thumbnails", entry: "thumbnails", factory: "thumbnails", title: "Thumbnails", blurb: "Previews while scrubbing", group: "Timeline", code: `thumbnails({ src: "/thumbnails.vtt" })` },
@@ -139,6 +140,11 @@ export const PLUGINS: readonly PluginDefinition[] = [
   { id: "share", entry: "share", factory: "share", title: "Share", blurb: "Links to a moment in the video", group: "Extras", code: "share()" },
   { id: "orientation", entry: "orientation", factory: "orientation", title: "Orientation", blurb: "Takes the shape of a vertical video", group: "Viewing", code: "orientation()" },
   { id: "fit", entry: "fit", factory: "fit", title: "Fit or fill", blurb: "Whole picture, or fill the frame", group: "Extras", code: "fit()" },
+  { id: "bookmarks", entry: "bookmarks", factory: "bookmarks", title: "Bookmarks", blurb: "Save and revisit moments", group: "Extras", code: `bookmarks()` },
+  { id: "theater", entry: "theater", factory: "theater", title: "Theater mode", blurb: "Expand the video within the page", group: "Extras", code: `theater()` },
+  { id: "annotations", entry: "annotations", factory: "annotations", title: "Timed annotations", blurb: "Show text and calls to action at chosen times", group: "Extras", code: `annotations({ items: [{ start: 2, end: 8, content: "Chapter one" }] })` },
+  { id: "screen-lock", entry: "screen-lock", factory: "screenLock", title: "Screen lock", blurb: "Prevent accidental taps during playback", group: "Extras", code: `screenLock()` },
+  { id: "embeds", entry: "embeds", factory: "embeds", title: "YouTube and Vimeo", blurb: "Play hosted videos with their own controls", group: "Streaming", code: `embeds()` },
   { id: "transcript", entry: "transcript", factory: "transcript", needs: ["captions"], title: "Transcript", blurb: "Read along, click to jump", group: "Extras", code: "transcript()" },
 ];
 

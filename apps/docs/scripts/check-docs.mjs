@@ -18,6 +18,7 @@ function walk(directory, matches) {
   });
 }
 
+const withoutCode = (source) => source.replace(/^```[\s\S]*?^```/gm, "");
 const pages = new Map(
   walk(content, /\.mdx$/).map((path) => {
     const slug = relative(content, path).replace(/\.mdx$/, "").replace(/(^|\/)index$/, "");
@@ -40,6 +41,7 @@ for (const entry of Object.keys(api.entries)) {
     if (!page) problem(`${entry} has no page at content/docs/v4/plugins/${id}.mdx`);
     else {
       if (!page.includes(`<PluginSummary id="${id}"`)) problem(`plugins/${id}.mdx doesn't render <PluginSummary>`);
+      if (!/<Demo\s+slug="/.test(withoutCode(page))) problem(`plugins/${id}.mdx needs a live example`);
       if (!page.includes(`<PluginApi id="${id}"`)) problem(`plugins/${id}.mdx doesn't render <PluginApi>`);
     }
   } else if (!allContent.includes(`entry="${entry}"`)) {
@@ -77,7 +79,6 @@ const slugify = (heading) =>
     .replace(/[^\p{L}\p{N}\s_-]/gu, "")
     .replace(/\s+/g, "-");
 
-const withoutCode = (source) => source.replace(/^```[\s\S]*?^```/gm, "");
 const headings = (source) =>
   new Set([...withoutCode(source).matchAll(/^#{1,6}\s+(.+)$/gm)].map((match) => slugify(match[1])));
 

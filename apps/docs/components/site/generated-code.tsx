@@ -42,7 +42,7 @@ function tokens(line: string) {
  * Lines are keyed by their content, so React keeps the ones that stay and only new
  * ones animate in. Turning a plugin on visibly adds exactly the code it needs.
  */
-export function GeneratedCode({ code, label, className = "" }: { code: string; label: string; className?: string }) {
+export function GeneratedCode({ code, label, className = "", showCopy = true }: { code: string; label: string; className?: string; showCopy?: boolean }) {
   const lines = useMemo(() => {
     const seen = new Map<string, number>();
     return code.split("\n").map((line) => {
@@ -54,9 +54,11 @@ export function GeneratedCode({ code, label, className = "" }: { code: string; l
 
   return (
     <div className={`code-frame flex flex-col ${className}`}>
-      <div className="code-frame-corner">
-        <CopyButton text={code} label={label} className="code-copy" />
-      </div>
+      {showCopy && (
+        <div className="code-frame-corner">
+          <CopyButton text={code} label={label} className="code-copy" />
+        </div>
+      )}
       <div className="code-scroll min-h-0 flex-1" tabIndex={0} role="group" aria-label={label}>
         <pre className="code-pre">
           <code>

@@ -216,10 +216,38 @@
       "sourceKey",
       "toLoadRequests"
     ],
+    "react-video-kit/audio": [
+      "AudioPlayer"
+    ],
     "react-video-kit/player": [
+      "DefaultPluginOptions",
       "VideoPlayer",
       "VideoPlayerProps",
       "defaultPlugins"
+    ],
+    "react-video-kit/presets": [
+      "cinema",
+      "course",
+      "live",
+      "reels"
+    ],
+    "react-video-kit/bookmarks": [
+      "BookmarkOptions",
+      "bookmarks"
+    ],
+    "react-video-kit/theater": [
+      "theater"
+    ],
+    "react-video-kit/annotations": [
+      "Annotation",
+      "annotations"
+    ],
+    "react-video-kit/screen-lock": [
+      "screenLock"
+    ],
+    "react-video-kit/embeds": [
+      "embedSource",
+      "embeds"
     ],
     "react-video-kit/compat": [
       "useVideoContext"
@@ -262,6 +290,11 @@
     "react-video-kit/audio-tracks": [
       "AudioMenu",
       "audioTracks"
+    ],
+    "react-video-kit/caption-style": [
+      "CaptionAppearance",
+      "CaptionStyleOptions",
+      "captionStyle"
     ],
     "react-video-kit/captions": [
       "CaptionTrack",
@@ -3868,6 +3901,12 @@
           "doc": "Bits per second, passed on to the quality level."
         },
         {
+          "name": "id",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Stable content identity across expiring playback URLs."
+        },
+        {
           "name": "src",
           "type": "string",
           "optional": false,
@@ -3950,6 +3989,12 @@
       "doc": "",
       "members": [
         {
+          "name": "id",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Stable content identity across expiring playback URLs."
+        },
+        {
           "name": "src",
           "type": "string",
           "optional": false,
@@ -3997,12 +4042,124 @@
         }
       ]
     },
+    "react-video-kit/audio#AudioPlayer": {
+      "entry": "react-video-kit/audio",
+      "name": "AudioPlayer",
+      "doc": "A compact transport for browser-supported audio files.",
+      "kind": "component",
+      "props": [
+        {
+          "name": "src",
+          "type": "SourceInput | null | undefined",
+          "optional": true,
+          "doc": "The video to play, which loads afresh when its value changes."
+        },
+        {
+          "name": "plugins",
+          "type": "readonly AnyPlugin[] | undefined",
+          "optional": true,
+          "doc": "Set once. Define the array outside the component or memoize it."
+        },
+        {
+          "name": "load",
+          "type": "LoadStrategy | undefined",
+          "optional": true,
+          "doc": "When the provider and its engine load. Set once. Defaults to `eager`."
+        },
+        {
+          "name": "player",
+          "type": "Player | undefined",
+          "optional": true,
+          "doc": "Bring your own player instead of creating one."
+        },
+        {
+          "name": "onError",
+          "type": "((error: MediaErrorInfo) => void) | undefined",
+          "optional": true,
+          "doc": "Called with every error, fatal or not, for logging. It can change between renders."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "optional": true,
+          "doc": "Content rendered inside the player's root element."
+        }
+      ]
+    },
     "react-video-kit/player#defaultPlugins": {
       "entry": "react-video-kit/player",
       "name": "defaultPlugins",
-      "doc": "A sensible set for `VideoPlayer`: controls that hide, gestures, keys, and the usual menus.",
+      "doc": "Configure individual defaults or use false to omit them.",
       "kind": "function",
-      "signature": "() => AnyPlugin[]"
+      "signature": "(options?: DefaultPluginOptions) => AnyPlugin[]"
+    },
+    "react-video-kit/player#DefaultPluginOptions": {
+      "entry": "react-video-kit/player",
+      "name": "DefaultPluginOptions",
+      "kind": "type",
+      "doc": "",
+      "members": [
+        {
+          "name": "orientation",
+          "type": "false | OrientationOptions | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "idle",
+          "type": "false | IdleOptions | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "gestures",
+          "type": "false | GesturesOptions | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "hotkeys",
+          "type": "false | HotkeysOptions | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "recovery",
+          "type": "false | RecoveryOptions | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "captions",
+          "type": "false | CaptionsOptions | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "speed",
+          "type": "false | SpeedOptions | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "quality",
+          "type": "false | { maxHeight?: number; label?: string; remember?: string; } | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "fullscreen",
+          "type": "false | FullscreenOptions | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "pip",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": ""
+        }
+      ]
     },
     "react-video-kit/player#VideoPlayer": {
       "entry": "react-video-kit/player",
@@ -4175,6 +4332,241 @@
           "doc": "Bring your own player instead of creating one."
         }
       ]
+    },
+    "react-video-kit/presets#cinema": {
+      "entry": "react-video-kit/presets",
+      "name": "cinema",
+      "doc": "",
+      "kind": "function",
+      "signature": "(options?: DefaultPluginOptions) => AnyPlugin[]"
+    },
+    "react-video-kit/presets#course": {
+      "entry": "react-video-kit/presets",
+      "name": "course",
+      "doc": "",
+      "kind": "function",
+      "signature": "(options?: DefaultPluginOptions) => AnyPlugin[]"
+    },
+    "react-video-kit/presets#reels": {
+      "entry": "react-video-kit/presets",
+      "name": "reels",
+      "doc": "",
+      "kind": "function",
+      "signature": "(options?: DefaultPluginOptions) => AnyPlugin[]"
+    },
+    "react-video-kit/presets#live": {
+      "entry": "react-video-kit/presets",
+      "name": "live",
+      "doc": "Add hls() or dash() separately to match your stream.",
+      "kind": "function",
+      "signature": "(options?: DefaultPluginOptions) => AnyPlugin[]"
+    },
+    "react-video-kit/bookmarks#BookmarkOptions": {
+      "entry": "react-video-kit/bookmarks",
+      "name": "BookmarkOptions",
+      "kind": "type",
+      "doc": "",
+      "members": [
+        {
+          "name": "key",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Storage namespace, for example a profile ID."
+        }
+      ]
+    },
+    "react-video-kit/bookmarks#bookmarks": {
+      "entry": "react-video-kit/bookmarks",
+      "name": "bookmarks",
+      "doc": "",
+      "kind": "plugin",
+      "pluginName": "bookmarks",
+      "required": false,
+      "optionsType": "BookmarkOptions",
+      "options": [
+        {
+          "name": "key",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Storage namespace, for example a profile ID."
+        }
+      ],
+      "state": [
+        {
+          "name": "times",
+          "type": "number[]",
+          "optional": false,
+          "doc": ""
+        }
+      ],
+      "commands": [
+        {
+          "name": "add",
+          "type": "() => void",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "remove",
+          "type": "(time: number) => void",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "jump",
+          "type": "(time: number) => void",
+          "optional": false,
+          "doc": ""
+        }
+      ]
+    },
+    "react-video-kit/theater#theater": {
+      "entry": "react-video-kit/theater",
+      "name": "theater",
+      "doc": "",
+      "kind": "plugin",
+      "pluginName": "theater",
+      "required": false,
+      "optionsType": null,
+      "options": [],
+      "state": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "optional": false,
+          "doc": ""
+        }
+      ],
+      "commands": [
+        {
+          "name": "toggle",
+          "type": "() => void",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "exit",
+          "type": "() => void",
+          "optional": false,
+          "doc": ""
+        }
+      ]
+    },
+    "react-video-kit/annotations#Annotation": {
+      "entry": "react-video-kit/annotations",
+      "name": "Annotation",
+      "kind": "type",
+      "doc": "",
+      "members": [
+        {
+          "name": "start",
+          "type": "number",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "end",
+          "type": "number",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "content",
+          "type": "ReactNode",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "pause",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Pause on entry for a question or interactive prompt."
+        }
+      ]
+    },
+    "react-video-kit/annotations#annotations": {
+      "entry": "react-video-kit/annotations",
+      "name": "annotations",
+      "doc": "",
+      "kind": "plugin",
+      "pluginName": "annotations",
+      "required": true,
+      "optionsType": "{ items: readonly Annotation[]; }",
+      "options": [
+        {
+          "name": "items",
+          "type": "readonly Annotation[]",
+          "optional": false,
+          "doc": ""
+        }
+      ],
+      "state": [
+        {
+          "name": "current",
+          "type": "Annotation | null",
+          "optional": false,
+          "doc": ""
+        }
+      ],
+      "commands": [
+        {
+          "name": "replace",
+          "type": "(items: readonly Annotation[]) => void",
+          "optional": false,
+          "doc": ""
+        }
+      ]
+    },
+    "react-video-kit/screen-lock#screenLock": {
+      "entry": "react-video-kit/screen-lock",
+      "name": "screenLock",
+      "doc": "",
+      "kind": "plugin",
+      "pluginName": "screen-lock",
+      "required": false,
+      "optionsType": null,
+      "options": [],
+      "state": [
+        {
+          "name": "locked",
+          "type": "boolean",
+          "optional": false,
+          "doc": ""
+        }
+      ],
+      "commands": [
+        {
+          "name": "lock",
+          "type": "() => void",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "unlock",
+          "type": "() => void",
+          "optional": false,
+          "doc": ""
+        }
+      ]
+    },
+    "react-video-kit/embeds#embedSource": {
+      "entry": "react-video-kit/embeds",
+      "name": "embedSource",
+      "doc": "",
+      "kind": "function",
+      "signature": "(src: string) => { readonly name: \"vimeo\"; readonly id: string; } | { readonly name: \"youtube\"; readonly id: string; } | null"
+    },
+    "react-video-kit/embeds#embeds": {
+      "entry": "react-video-kit/embeds",
+      "name": "embeds",
+      "doc": "",
+      "kind": "plugin",
+      "pluginName": "embeds",
+      "required": false,
+      "optionsType": null,
+      "options": [],
+      "state": [],
+      "commands": []
     },
     "react-video-kit/compat#useVideoContext": {
       "entry": "react-video-kit/compat",
@@ -4449,6 +4841,24 @@
           "type": "number | undefined",
           "optional": true,
           "doc": "Seconds moved by a double tap."
+        },
+        {
+          "name": "holdRate",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": "Hold to temporarily change speed while playing."
+        },
+        {
+          "name": "swipe",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Swipe horizontally to preview and seek on release."
+        },
+        {
+          "name": "haptics",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Short vibration after a seek on supported devices."
         }
       ]
     },
@@ -4466,10 +4876,34 @@
           "type": "number | undefined",
           "optional": true,
           "doc": "Seconds moved by a double tap."
+        },
+        {
+          "name": "holdRate",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": "Hold to temporarily change speed while playing."
+        },
+        {
+          "name": "swipe",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Swipe horizontally to preview and seek on release."
+        },
+        {
+          "name": "haptics",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Short vibration after a seek on supported devices."
         }
       ],
       "state": [],
       "commands": [
+        {
+          "name": "setSeekStep",
+          "type": "(seconds: number) => void",
+          "optional": false,
+          "doc": "Set the distance of future double taps without replacing the player."
+        },
         {
           "name": "onSeek",
           "type": "(listener: SeekListener) => () => void",
@@ -4508,6 +4942,12 @@
           "type": "number | undefined",
           "optional": true,
           "doc": "Change per Up or Down press, from 0 to 1."
+        },
+        {
+          "name": "frameRate",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": "Enable comma and period stepping for a constant frame rate source."
         }
       ]
     },
@@ -4563,6 +5003,12 @@
           "type": "number | undefined",
           "optional": true,
           "doc": "Change per Up or Down press, from 0 to 1."
+        },
+        {
+          "name": "frameRate",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": "Enable comma and period stepping for a constant frame rate source."
         }
       ],
       "state": [],
@@ -4634,6 +5080,12 @@
       ],
       "commands": [
         {
+          "name": "setRates",
+          "type": "(values: readonly number[]) => void",
+          "optional": false,
+          "doc": "Replace available rates while preserving the current speed."
+        },
+        {
           "name": "set",
           "type": "(rate: number) => void",
           "optional": false,
@@ -4658,7 +5110,14 @@
       "name": "QualityMenu",
       "doc": "Renders nothing unless there's more than one level to choose from.",
       "kind": "component",
-      "props": []
+      "props": [
+        {
+          "name": "label",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        }
+      ]
     },
     "react-video-kit/quality#quality": {
       "entry": "react-video-kit/quality",
@@ -4667,8 +5126,27 @@
       "kind": "plugin",
       "pluginName": "quality",
       "required": false,
-      "optionsType": null,
-      "options": [],
+      "optionsType": "{ maxHeight?: number; label?: string; remember?: string; }",
+      "options": [
+        {
+          "name": "maxHeight",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": "Prefer the highest known level at or below this height on load."
+        },
+        {
+          "name": "label",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Alternative label for time-aligned camera angles."
+        },
+        {
+          "name": "remember",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Remember manual height choices under this local storage key."
+        }
+      ],
       "state": [],
       "commands": [
         {
@@ -4693,8 +5171,21 @@
       "kind": "plugin",
       "pluginName": "audio-tracks",
       "required": false,
-      "optionsType": null,
-      "options": [],
+      "optionsType": "{ language?: string; remember?: string; }",
+      "options": [
+        {
+          "name": "language",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Preferred audio language."
+        },
+        {
+          "name": "remember",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Remember manual language choices under this local storage key."
+        }
+      ],
       "state": [],
       "commands": [
         {
@@ -4702,6 +5193,187 @@
           "type": "(id: string) => void",
           "optional": false,
           "doc": "Switches to the audio track with this id."
+        }
+      ]
+    },
+    "react-video-kit/caption-style#CaptionAppearance": {
+      "entry": "react-video-kit/caption-style",
+      "name": "CaptionAppearance",
+      "kind": "type",
+      "doc": "",
+      "members": [
+        {
+          "name": "size",
+          "type": "number",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "background",
+          "type": "string",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "opacity",
+          "type": "number",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "font",
+          "type": "string",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "top",
+          "type": "boolean",
+          "optional": false,
+          "doc": ""
+        }
+      ]
+    },
+    "react-video-kit/caption-style#CaptionStyleOptions": {
+      "entry": "react-video-kit/caption-style",
+      "name": "CaptionStyleOptions",
+      "kind": "type",
+      "doc": "",
+      "members": [
+        {
+          "name": "remember",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Optional storage key for this viewer's appearance preferences."
+        },
+        {
+          "name": "size",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "background",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "opacity",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "font",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "top",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": ""
+        }
+      ]
+    },
+    "react-video-kit/caption-style#captionStyle": {
+      "entry": "react-video-kit/caption-style",
+      "name": "captionStyle",
+      "doc": "",
+      "kind": "plugin",
+      "pluginName": "caption-style",
+      "required": false,
+      "optionsType": "CaptionStyleOptions",
+      "options": [
+        {
+          "name": "remember",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Optional storage key for this viewer's appearance preferences."
+        },
+        {
+          "name": "size",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "background",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "opacity",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "font",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "top",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": ""
+        }
+      ],
+      "state": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "appearance",
+          "type": "{ size: number; color: string; background: string; opacity: number; font: string; top: boolean; }",
+          "optional": false,
+          "doc": ""
+        }
+      ],
+      "commands": [
+        {
+          "name": "show",
+          "type": "(open: boolean) => void",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "update",
+          "type": "(values: Partial<CaptionAppearance>) => void",
+          "optional": false,
+          "doc": ""
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "optional": false,
+          "doc": ""
         }
       ]
     },
@@ -4831,6 +5503,12 @@
           "type": "(language: string | null) => void",
           "optional": false,
           "doc": "Turns a language on now, or as soon as a matching track appears."
+        },
+        {
+          "name": "track",
+          "type": "(id: string) => TextTrack | null",
+          "optional": false,
+          "doc": "Resolve a menu ID to the exact browser track, even for duplicate languages."
         },
         {
           "name": "onCues",
@@ -5070,6 +5748,24 @@
           "doc": "Resume each video from where it was left. Defaults to true."
         },
         {
+          "name": "confirmResume",
+          "type": "((time: number, source: SourceObject) => boolean | Promise<boolean>) | undefined",
+          "optional": true,
+          "doc": "Return false to restart, or resolve after showing a resume prompt."
+        },
+        {
+          "name": "progressTimeout",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": "Fall back to the local copy if an account read takes longer than this many milliseconds."
+        },
+        {
+          "name": "progress",
+          "type": "{ read(source: SourceObject): Promise<number | null>; write(source: SourceObject, seconds: number | null): Promise<void>; } | undefined",
+          "optional": true,
+          "doc": "Optional account-backed progress. Return null to start over."
+        },
+        {
           "name": "preferences",
           "type": "boolean | undefined",
           "optional": true,
@@ -5103,6 +5799,24 @@
           "type": "boolean | undefined",
           "optional": true,
           "doc": "Resume each video from where it was left. Defaults to true."
+        },
+        {
+          "name": "confirmResume",
+          "type": "((time: number, source: SourceObject) => boolean | Promise<boolean>) | undefined",
+          "optional": true,
+          "doc": "Return false to restart, or resolve after showing a resume prompt."
+        },
+        {
+          "name": "progressTimeout",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": "Fall back to the local copy if an account read takes longer than this many milliseconds."
+        },
+        {
+          "name": "progress",
+          "type": "{ read(source: SourceObject): Promise<number | null>; write(source: SourceObject, seconds: number | null): Promise<void>; } | undefined",
+          "optional": true,
+          "doc": "Optional account-backed progress. Return null to start over."
         },
         {
           "name": "preferences",
@@ -5796,6 +6510,114 @@
           "type": "string | undefined",
           "optional": true,
           "doc": "The label on the transcript's button that returns to the current line."
+        },
+        {
+          "name": "previousFrame",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "nextFrame",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "transcriptSearch",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "captionAppearance",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "captionSize",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "captionFont",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "default",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "captionColor",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "captionBackground",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "captionOpacity",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "captionTop",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "reset",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "bookmarks",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "bookmarkAdd",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "bookmarkRemove",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "theater",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "lockScreen",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
+        },
+        {
+          "name": "unlockScreen",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": ""
         }
       ]
     },
@@ -5896,6 +6718,18 @@
       "doc": "",
       "members": [
         {
+          "name": "visibility",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": "Only play while at least this fraction is visible, from 0 to 1."
+        },
+        {
+          "name": "group",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Pause the previous player in this group when playback begins."
+        },
+        {
           "name": "muted",
           "type": "boolean | undefined",
           "optional": true,
@@ -5918,6 +6752,18 @@
       "required": false,
       "optionsType": "AutoplayOptions",
       "options": [
+        {
+          "name": "visibility",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": "Only play while at least this fraction is visible, from 0 to 1."
+        },
+        {
+          "name": "group",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Pause the previous player in this group when playback begins."
+        },
         {
           "name": "muted",
           "type": "boolean | undefined",
@@ -5961,6 +6807,12 @@
           "doc": "How many times to retry a failure before reporting it."
         },
         {
+          "name": "renew",
+          "type": "((source: SourceObject) => Promise<string>) | undefined",
+          "optional": true,
+          "doc": "Renew an expiring single-file or stream URL before an automatic retry."
+        },
+        {
           "name": "delay",
           "type": "number | undefined",
           "optional": true,
@@ -5988,6 +6840,12 @@
           "type": "number | undefined",
           "optional": true,
           "doc": "How many times to retry a failure before reporting it."
+        },
+        {
+          "name": "renew",
+          "type": "((source: SourceObject) => Promise<string>) | undefined",
+          "optional": true,
+          "doc": "Renew an expiring single-file or stream URL before an automatic retry."
         },
         {
           "name": "delay",
@@ -6382,6 +7240,12 @@
       "doc": "",
       "members": [
         {
+          "name": "id",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Unique identifier for shared links that survive queue reordering."
+        },
+        {
           "name": "src",
           "type": "SourceInput",
           "optional": false,
@@ -6460,6 +7324,12 @@
           "type": "number | null | undefined",
           "optional": true,
           "doc": "Seconds the up-next card counts down. 0 moves on at once, null waits for the viewer."
+        },
+        {
+          "name": "preloadNext",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Warm same-origin progressive media near the end of a playing item."
         }
       ]
     },
@@ -6495,6 +7365,12 @@
           "type": "number | null | undefined",
           "optional": true,
           "doc": "Seconds the up-next card counts down. 0 moves on at once, null waits for the viewer."
+        },
+        {
+          "name": "preloadNext",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Warm same-origin progressive media near the end of a playing item."
         }
       ],
       "state": [
@@ -6684,6 +7560,24 @@
       "doc": "",
       "members": [
         {
+          "name": "subtitles",
+          "type": "((source: SourceObject) => readonly { src: string; language: string; label: string; active?: boolean; }[]) | undefined",
+          "optional": true,
+          "doc": "Public WebVTT tracks accessible to the receiver."
+        },
+        {
+          "name": "sendRate",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Request the current rate at handoff, if supported by the receiver."
+        },
+        {
+          "name": "customData",
+          "type": "((source: SourceObject) => object) | undefined",
+          "optional": true,
+          "doc": "App-specific metadata for a custom receiver."
+        },
+        {
           "name": "receiverId",
           "type": "string | undefined",
           "optional": true,
@@ -6706,12 +7600,30 @@
     "react-video-kit/chromecast#chromecast": {
       "entry": "react-video-kit/chromecast",
       "name": "chromecast",
-      "doc": "Sends playback to a Chromecast. The Cast SDK loads at runtime in Chromium browsers, and the receiver then acts as the top provider. The default receiver can't play DRM content, and captions stay on this device.",
+      "doc": "Sends playback to a Chromecast. The Cast SDK loads at runtime in Chromium browsers, and the receiver then acts as the top provider. The default receiver can't play DRM content, and subtitles must be explicitly supplied.",
       "kind": "plugin",
       "pluginName": "chromecast",
       "required": false,
       "optionsType": "ChromecastOptions",
       "options": [
+        {
+          "name": "subtitles",
+          "type": "((source: SourceObject) => readonly { src: string; language: string; label: string; active?: boolean; }[]) | undefined",
+          "optional": true,
+          "doc": "Public WebVTT tracks accessible to the receiver."
+        },
+        {
+          "name": "sendRate",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Request the current rate at handoff, if supported by the receiver."
+        },
+        {
+          "name": "customData",
+          "type": "((source: SourceObject) => object) | undefined",
+          "optional": true,
+          "doc": "App-specific metadata for a custom receiver."
+        },
         {
           "name": "receiverId",
           "type": "string | undefined",
@@ -8232,6 +9144,18 @@
           "doc": "The query parameter that holds the time."
         },
         {
+          "name": "itemParam",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Playlist item query parameter. Defaults to item."
+        },
+        {
+          "name": "endParam",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Query parameter for a clip's stopping time."
+        },
+        {
           "name": "url",
           "type": "string | undefined",
           "optional": true,
@@ -8253,6 +9177,18 @@
           "type": "string | undefined",
           "optional": true,
           "doc": "The query parameter that holds the time."
+        },
+        {
+          "name": "itemParam",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Playlist item query parameter. Defaults to item."
+        },
+        {
+          "name": "endParam",
+          "type": "string | undefined",
+          "optional": true,
+          "doc": "Query parameter for a clip's stopping time."
         },
         {
           "name": "url",
@@ -8278,7 +9214,7 @@
       "commands": [
         {
           "name": "link",
-          "type": "(time?: number) => string",
+          "type": "(time?: number, end?: number) => string",
           "optional": false,
           "doc": "The link to a moment, by default the current one."
         },
@@ -8337,6 +9273,18 @@
           "type": "FitMode | undefined",
           "optional": true,
           "doc": "How to fit the picture at first: whole, or filling the frame."
+        },
+        {
+          "name": "pinch",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Spread two fingers to fill the frame or pinch to fit."
+        },
+        {
+          "name": "maxZoom",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": "Enable continuous pinch zoom up to this scale instead of switching fit."
         }
       ]
     },
@@ -8354,6 +9302,18 @@
           "type": "FitMode | undefined",
           "optional": true,
           "doc": "How to fit the picture at first: whole, or filling the frame."
+        },
+        {
+          "name": "pinch",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Spread two fingers to fill the frame or pinch to fit."
+        },
+        {
+          "name": "maxZoom",
+          "type": "number | undefined",
+          "optional": true,
+          "doc": "Enable continuous pinch zoom up to this scale instead of switching fit."
         }
       ],
       "state": [
@@ -8368,6 +9328,12 @@
           "type": "boolean",
           "optional": false,
           "doc": "True when the picture and the frame have different shapes, so switching shows a change."
+        },
+        {
+          "name": "zoomed",
+          "type": "boolean",
+          "optional": false,
+          "doc": ""
         }
       ],
       "commands": [
@@ -8490,6 +9456,12 @@
           "type": "Player | undefined",
           "optional": true,
           "doc": "The player to follow. Needed only when this part is outside `Root`."
+        },
+        {
+          "name": "searchable",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Show a filter with highlighted matches and keyboard navigation."
         }
       ]
     },
@@ -8504,6 +9476,12 @@
           "type": "Player | undefined",
           "optional": true,
           "doc": "The player to follow. Needed only when this part is outside `Root`."
+        },
+        {
+          "name": "searchable",
+          "type": "boolean | undefined",
+          "optional": true,
+          "doc": "Show a filter with highlighted matches and keyboard navigation."
         }
       ]
     },

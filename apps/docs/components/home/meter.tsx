@@ -104,7 +104,7 @@ export function Meter() {
         <div ref={frame} className="mt-10 grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
           <VideoPlayer
             src="/media/sample-720.mp4"
-            poster="/media/poster.jpg"
+            poster="/media/poster-meter.jpg"
             plugins={plugins}
             load="visible"
             title="View From A Blue Moon"

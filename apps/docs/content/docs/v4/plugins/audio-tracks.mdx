@@ -85,6 +85,10 @@ import { AudioMenu } from "react-video-kit/audio-tracks";
 - The list resets with each new source. The [persistence](/docs/v4/plugins/persistence) plugin doesn't remember the choice.
 - Subtitles in the same manifest go to the [captions](/docs/v4/plugins/captions) menu.
 
+## Language preference
+
+Use `audioTracks({ language: "fr", remember: "profile:audio" })` to prefer French until the viewer chooses a language. The saved language takes precedence when a matching track becomes available.
+
 ## API
 
 <PluginApi id="audio-tracks" />

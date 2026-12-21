@@ -11,6 +11,8 @@ import { NextIcon, PreviousIcon } from "../../ui/icons";
 import { Title } from "../../ui/parts/title";
 
 export interface PlaylistItem {
+  /** Unique identifier for shared links that survive queue reordering. */
+  id?: string;
   /** The video, in any form the player's `src` accepts. */
   src: SourceInput;
   /** The name shown with the controls and on the up-next card. */
@@ -38,6 +40,8 @@ export interface PlaylistOptions {
   loop?: boolean;
   /** Seconds the up-next card counts down. 0 moves on at once, null waits for the viewer. */
   countdown?: number | null;
+  /** Warm same-origin progressive media near the end of a playing item. */
+  preloadNext?: boolean;
 }
 
 /**
@@ -136,13 +140,37 @@ export const playlist = definePlugin("playlist", (options: PlaylistOptions) => {
         }
       );
     },
-    source(context) {
+    source(context, _source, scope) {
       const video = context.video();
       const { items, index } = context.state();
       const poster = items[index]?.poster;
       if (!video) return;
       if (poster) video.setAttribute("poster", poster);
       else video.removeAttribute("poster");
+
+      if (!options.preloadNext || items.length < 2) return;
+      const input = items[index + 1] ?? (loop ? items[0] : undefined);
+      const file = input?.src;
+      const src = typeof file === "string" ? file : file && "src" in file ? file.src : null;
+      if (!src) return;
+      let url: URL;
+      try { url = new URL(src, document.baseURI); } catch { return; }
+      if (url.origin !== location.origin || !/\.(mp4|webm|m4v|mov|mp3|m4a|ogg)$/i.test(url.pathname)) return;
+      let warm: HTMLVideoElement | undefined;
+      scope.add(context.clock.bind((time) => {
+        const { paused, duration, timeline, ended } = context.media();
+        if (warm || paused || ended || timeline.kind !== "vod" || !duration ||
+            time < Math.max(duration * 0.8, duration - 15) || document.hidden) return;
+        const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+        if (connection?.saveData || connection?.effectiveType?.includes("2g")) return;
+        warm = document.createElement("video");
+        warm.preload = "metadata";
+        warm.src = url.href;
+      }, () => 1));
+      scope.add(() => {
+        warm?.removeAttribute("src");
+        warm?.load();
+      });
     },
     slots: {
       "transport-start": PlaylistPrevious,

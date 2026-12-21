@@ -163,6 +163,11 @@ writeFileSync(
 ffmpeg("-ss", String(SOURCE_START), "-i", SOURCE, "-frames:v", "1", "-q:v", "3", file("poster.jpg"));
 writeFileSync(file("broken.mp4"), "this is not a video\n");
 
+// Use stills from the exact clip shown in the other homepage players.
+for (const [name, seconds] of [["meter", "13"], ["theme", "24"]]) {
+  ffmpeg("-ss", seconds, "-i", file("sample-720.mp4"), "-frames:v", "1", "-q:v", "3", file(`poster-${name}.jpg`));
+}
+
 // Separate scenes to stand in for episodes, each with a still of its own.
 mkdirSync(file("episodes"), { recursive: true });
 for (const [index, start] of [14, 70, 53, 113, 148, 98].entries()) {

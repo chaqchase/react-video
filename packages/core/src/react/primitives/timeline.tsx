@@ -52,7 +52,7 @@ export const Timeline = forwardRef<HTMLDivElement, TimelineProps>(function Timel
 ) {
   const player = usePlayer();
   const [controller] = useState(() => createTimelineController(player));
-  const gesture = useSliderGesture(() => controller.gesture);
+  const gesture = useSliderGesture(() => controller.gesture, true);
   const rootRef = useNodeRef<HTMLDivElement>(controller.setRoot);
   const inputRef = useNodeRef<HTMLInputElement>(controller.setInput);
   const start = useVideoState((media) => media.timeline.start);
