@@ -408,7 +408,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: calc(var(--rv-control-size) * var(--rv-scale, 1) * 0.5);
+    gap: min(3cqw, var(--rv-control-size) * var(--rv-scale, 1) * 0.5);
     direction: ltr;
     translate: 0 -50%;
   }
@@ -416,7 +416,7 @@
   .rv-root [data-part="transport"] > [data-control],
   .rv-root [data-part="play-overlay"] {
     /* Scale the glyph with its disc, including when height limits a landscape frame. */
-    --rv-unit: min(var(--rv-control-size) * var(--rv-scale, 1), 11cqw, 14cqh);
+    --rv-unit: min(var(--rv-control-size) * var(--rv-scale, 1), 11cqw, 12cqh);
     font-size: min(var(--rv-icon-size) * var(--rv-scale, 1) * 1.7, var(--rv-unit) * 0.9);
     background: var(--rv-glass);
     box-shadow: var(--rv-rim);
@@ -1302,7 +1302,7 @@
     }
     .rv-root:not([class*="rv-theme-"]) {
       & :is([data-part="transport"], [data-part="play-overlay"]) {
-        top: 42%;
+        top: clamp(42%, 100% - 90px, 50%);
       }
       & [data-part="controls"] {
         --rv-inset-scale: 0.3;
@@ -2279,10 +2279,6 @@
   }
 
   @container rv (max-width: 479px) {
-    .rv-root [data-part="transport"]:has([data-part="playlist-next"]) {
-      gap: 1.5cqw;
-    }
-
     .rv-root > * {
       --rv-scale: 0.8;
       --rv-inset-scale: 0.625;

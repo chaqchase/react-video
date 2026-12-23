@@ -1,5 +1,11 @@
 # react-video-kit
 
+## 4.1.1
+
+### Patch Changes
+
+- 4d02fe0: Scale playback buttons down in short players and keep them vertically centered on phones when space allows. Leave clearance for captions and the lower controls.
+
 ## 4.1.0
 
 ### Minor Changes

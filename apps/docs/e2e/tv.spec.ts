@@ -20,6 +20,29 @@ const seek = (page: Page, time: number) =>
     element.currentTime = to;
   }, time);
 
+for (const slug of ["player", "episodes"]) {
+  test(`centers compact ${slug} controls on phones and clears the lower row`, async ({ page }) => {
+    await page.setViewportSize({ width: 420, height: 844 });
+    await page.goto(`/examples/${slug}`);
+    const frame = page.locator(root);
+    await expect(frame).toHaveAttribute("data-status", "ready");
+    // The standalone example has 16px padding on both sides.
+    for (const width of [388, 348, 278]) {
+      await page.setViewportSize({ width: width + 32, height: 844 });
+      const bounds = (await frame.boundingBox())!;
+      const play = (await frame.locator('[data-part="play-overlay"]').boundingBox())!;
+      const row = (await frame.locator('[data-part="transport"]').boundingBox())!;
+      expect(play.height).toBeLessThanOrEqual(bounds.height * 0.25);
+      expect(row.y + row.height / 2).toBeCloseTo(play.y + play.height / 2, 0);
+      if (width >= 348) {
+        expect(play.y + play.height / 2).toBeCloseTo(bounds.y + bounds.height / 2, 0);
+      }
+      const settings = (await frame.locator('[data-part="menu-trigger"]').boundingBox())!;
+      expect(row.y + row.height).toBeLessThan(settings.y);
+    }
+  });
+}
+
 test.describe("title", () => {
   test("keeps the description for while it's paused", async ({ page }) => {
     await page.goto("/examples/player-title");
