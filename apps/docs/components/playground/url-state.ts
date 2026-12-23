@@ -24,6 +24,7 @@ export interface PlaygroundState {
   previewId?: string;
   touch?: boolean;
   feed?: boolean;
+  speedGrid?: boolean;
   source: SourceId;
   plugins: string[];
   layout: Layout;
@@ -59,6 +60,7 @@ export function parseConfig(params: URLSearchParams): PlaygroundState {
   return {
     bar: bar.includes("PlayPause") ? bar : undefined,
     touch: params.get("touch") === "1",
+    speedGrid: params.get("speedGrid") === "1",
     feed: params.get("feed") === "1",
     source: oneOf(params.get("s"), ["mp4", "vertical", "hls", "dash", "live", "dvr", "drm"], DEFAULTS.source),
     plugins: plugins === null ? DEFAULTS.plugins : plugins.split(",").filter(Boolean),
@@ -83,6 +85,7 @@ export function serializeConfig(state: PlaygroundState) {
   };
   if (state.bar) set("bar", state.bar.join(","), DEFAULT_BAR.join(","));
   if (state.touch) params.set("touch", "1");
+  if (state.speedGrid) params.set("speedGrid", "1");
   if (state.feed) params.set("feed", "1");
   set("s", state.source, DEFAULTS.source);
   set("p", [...state.plugins].sort().join(","), [...DEFAULTS.plugins].sort().join(","));

@@ -27,6 +27,36 @@ test("the settings menu drills into each section and returns", async ({ page }) 
     .toBe(1.5);
 });
 
+test("phone submenus keep the title fixed while speeds scroll in one column", async ({ page }) => {
+  await page.setViewportSize({ width: 392, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await openMenu(page);
+  const panel = page.locator('[data-part="menu-panel"][data-active]');
+  const back = panel.locator('[data-part="menu-back"]');
+  for (const section of ["speed", "quality", "captions", "chapters"]) {
+    const entry = page.locator(`[data-menu="${section}"]`);
+    await entry.click();
+    await expect(back.locator("span")).toBeVisible();
+    if (section === "speed") {
+      const list = panel.locator('[data-part="menu-list"]');
+      const options = panel.getByRole("menuitemradio");
+      await expect(options).toHaveCount(6);
+      const header = await back.boundingBox();
+      expect(await options.evaluateAll((items) =>
+        new Set(items.map((item) => item.getBoundingClientRect().left)).size
+      )).toBe(1);
+      await page.keyboard.press("End");
+      await expect(options.last()).toBeFocused();
+      await expect(options.last()).toBeInViewport({ ratio: 0.99 });
+      await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      expect(await back.boundingBox()).toEqual(header);
+    }
+    await back.click();
+    await expect(entry).toBeFocused();
+  }
+});
+
 test("the settings menu sits above its controls, inside the player", async ({ page }) => {
   await open(page);
   await openMenu(page);
@@ -44,7 +74,7 @@ test("the settings menu sits above its controls, inside the player", async ({ pa
   expect(content!.y).toBeGreaterThanOrEqual(player!.y);
 });
 
-test("on a small player the settings menu is a sheet, and a long list scrolls inside it", async ({ page }) => {
+test("on a small player the settings sheet keeps the fastest speed reachable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await open(page);
   await openMenu(page);
@@ -62,7 +92,6 @@ test("on a small player the settings menu is a sheet, and a long list scrolls in
   }).toBeLessThan(0.5);
 
   await page.locator('[data-menu="speed"]').click();
-  // The list is taller than this player, so its last row only appears once scrolled to.
   const last = page.getByRole("menuitemradio").last();
   await last.scrollIntoViewIfNeeded();
   await expect
@@ -71,7 +100,7 @@ test("on a small player the settings menu is a sheet, and a long list scrolls in
       return row!.y + row!.height <= content!.y + content!.height + 1 && content!.y >= player.y;
     })
     .toBe(true);
-  // Only the panel scrolled. Scrolling the player itself would shift the video.
+  // Scrolling the player itself would shift the video.
   expect(await page.locator(root).evaluate((element) => element.scrollTop)).toBe(0);
   await last.click();
   await expect

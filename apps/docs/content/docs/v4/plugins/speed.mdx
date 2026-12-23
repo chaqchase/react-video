@@ -26,6 +26,16 @@ To offer different rates, list them in the order they should appear:
 speed({ rates: [1, 1.5, 2, 3] });
 ```
 
+## Compact menus
+
+The default menu is a vertical list. Scroll to see more speeds. When you reopen it, the selected speed is in view.
+
+For a three-column grid in landscape players up to 479px wide, set `layout` to `"grid"`. Wider and portrait players keep the list. You can [try the grid in the playground](/playground?p=speed&w=phone&speedGrid=1).
+
+```tsx
+speed({ layout: "grid" });
+```
+
 ## Change the rate from your own control
 
 `useCommands` gives you the plugin's commands, with their types, from anywhere inside the player.

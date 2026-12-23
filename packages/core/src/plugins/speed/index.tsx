@@ -7,6 +7,8 @@ import { MenuRadioItem } from "../../react/primitives/menu-radio-item";
 import { MenuSub } from "../../react/primitives/menu-sub";
 
 export interface SpeedOptions {
+  /** Use a grid instead of the scrolling list in compact landscape players. */
+  layout?: "list" | "grid";
   /** The rates to offer, in order. */
   rates?: readonly number[];
 }
@@ -20,6 +22,7 @@ export const speed = definePlugin("speed", (options: SpeedOptions = {}) => {
     state: () => ({
       /** The rates offered in the menu, in order. */
       rates,
+      layout: options.layout ?? "list",
     }),
     commands(context) {
       const step = (direction: 1 | -1) => {
@@ -53,7 +56,7 @@ const formatRate = (rate: number, normal: string) => (rate === 1 ? normal : `${r
 
 /** Renders nothing while something, like an ad, locks the rate. */
 export function SpeedMenu() {
-  const rates = useVideoState(speed, (state) => state.rates);
+  const { rates, layout } = useVideoState(speed, (state) => state);
   const rate = useVideoState((media) => media.rate);
   const locked = useVideoState(
     (media) =>
@@ -67,7 +70,7 @@ export function SpeedMenu() {
 
   return (
     <MenuSub title={title} value={formatRate(rate, normal)} data-menu="speed">
-      <MenuRadioGroup value={String(rate)} onValueChange={(value) => set(Number(value))}>
+      <MenuRadioGroup data-rates={layout} value={String(rate)} onValueChange={(value) => set(Number(value))}>
         {rates.map((option) => (
           <MenuRadioItem key={option} value={String(option)}>
             {formatRate(option, normal)}

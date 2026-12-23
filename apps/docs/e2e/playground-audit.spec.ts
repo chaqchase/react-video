@@ -163,6 +163,29 @@ test("changing a theme preserves a private file, including vertical themes", asy
   }
 });
 
+test("speed grid is opt-in and survives shared links and code export", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/playground?p=speed");
+  const toggle = page.getByRole("checkbox", { name: "Speed grid on small screens" });
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await expect(page).toHaveURL(/speedGrid=1/);
+  await page.reload();
+  await expect(toggle).toBeChecked();
+  await part(page, "menu-trigger").click();
+  await page.locator('[data-menu="speed"]').click();
+  const rates = page.getByRole("menuitemradio");
+  await expect(rates).toHaveCount(6);
+  await expect.poll(() => rates.evaluateAll((items) =>
+    new Set(items.map((item) => item.getBoundingClientRect().top)).size
+  )).toBe(2);
+  await rates.last().click();
+  await expect(page.locator('[data-menu="speed"]')).toContainText("2×");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "View code" }).click();
+  await expect(page.locator("#playground-code pre")).toContainText('speed({ layout: "grid" })');
+});
+
 test("playlist replaces source selection and includes navigation in Minimal exports", async ({
   page,
 }) => {
@@ -497,6 +520,20 @@ for (const width of [320, 390, 1440]) {
     const editor = player.getByRole("group", { name: "Caption appearance" });
     await expect(editor.getByRole("slider", { name: /Size/ })).toBeFocused();
     await editor.getByRole("button", { name: "Reset" }).click();
+    if (width === 320) {
+      // Clicking a scrolled option can also scroll the docs page. Compare inside the frame.
+      const cueOffset = async () => (await line.boundingBox())!.y - (await player.boundingBox())!.y;
+      const offset = await cueOffset();
+      await page.keyboard.press("Escape");
+      const speed = player.locator('[data-menu="speed"]');
+      await speed.click();
+      const fastest = player.getByRole("menuitemradio", { name: "2×", exact: true });
+      await fastest.click();
+      await speed.click();
+      await expect(fastest).toBeInViewport({ ratio: 0.99 });
+      await expect(fastest).toBeFocused();
+      expect(await cueOffset()).toBeCloseTo(offset, 0);
+    }
   });
 }
 

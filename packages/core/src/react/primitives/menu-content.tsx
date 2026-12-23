@@ -89,6 +89,8 @@ export const MenuContent = forwardRef<HTMLDivElement, MenuContentProps>(
             room = start - ROOM_MARGIN;
           }
         }
+        // Keep the options reachable when a cue leaves too little room for a heading.
+        panel.toggleAttribute("data-short", room < 132);
         style.setProperty("--rv-menu-room", Math.max(44, room) + "px");
         style.height = panel.offsetHeight + "px";
       };
@@ -102,10 +104,8 @@ export const MenuContent = forwardRef<HTMLDivElement, MenuContentProps>(
       target?.focus({ preventScroll: true });
       const list = target?.closest<HTMLElement>('[data-part="menu-list"]');
       if (target && list) {
-        list.scrollTop +=
-          target.getBoundingClientRect().top -
-          list.getBoundingClientRect().top -
-          list.clientHeight / 2;
+        const row = target.getBoundingClientRect();
+        list.scrollTop += row.top - list.getBoundingClientRect().top - (list.clientHeight - row.height) / 2;
       }
       if (typeof ResizeObserver === "undefined") return;
       const observer = new ResizeObserver(fit);

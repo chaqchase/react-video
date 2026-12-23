@@ -90,7 +90,8 @@ const homeIds = new Set(
 );
 
 function checkLink(from, link) {
-  const [path, hash] = link.split("#");
+  const [route, hash] = link.split("#");
+  const [path] = route.split("?");
   const target = path === "" ? null : path.replace(/\/$/, "");
   if (target !== null && !pages.has(target) && !STATIC_ROUTES.has(target)) {
     problem(`${from} links to ${link}, which doesn't exist`);
