@@ -350,8 +350,15 @@ export function Playground({ initial }: { initial: PlaygroundState }) {
                 <summary className="cursor-pointer font-medium">Playback diagnostics</summary>
                 {inspect && player && <Diagnostics player={player} />}
               </details>
-              {(state.plugins.includes("gestures") || state.plugins.includes("autoplay")) && (
+              {state.plugins.some((id) => ["gestures", "autoplay", "speed"].includes(id)) && (
                 <div className="ios-list mt-3">
+                  {state.plugins.includes("speed") && (
+                    <label className="ios-row cursor-pointer justify-between text-sm">
+                      Speed grid on small screens
+                      <input className="site-toggle" type="checkbox" checked={!!state.speedGrid}
+                        onChange={(event) => update({ speedGrid: event.target.checked })} />
+                    </label>
+                  )}
                   {state.plugins.includes("gestures") && (
                     <label className="ios-row cursor-pointer justify-between text-sm">
                       <span>Swipe to seek and hold for 2×{state.plugins.includes("fit") && ", pinch to zoom"}</span>

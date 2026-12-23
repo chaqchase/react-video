@@ -5047,6 +5047,12 @@
       "doc": "",
       "members": [
         {
+          "name": "layout",
+          "type": "\"list\" | \"grid\" | undefined",
+          "optional": true,
+          "doc": "Use a grid instead of the scrolling list in compact landscape players."
+        },
+        {
           "name": "rates",
           "type": "readonly number[] | undefined",
           "optional": true,
@@ -5064,6 +5070,12 @@
       "optionsType": "SpeedOptions",
       "options": [
         {
+          "name": "layout",
+          "type": "\"list\" | \"grid\" | undefined",
+          "optional": true,
+          "doc": "Use a grid instead of the scrolling list in compact landscape players."
+        },
+        {
           "name": "rates",
           "type": "readonly number[] | undefined",
           "optional": true,
@@ -5076,6 +5088,12 @@
           "type": "readonly number[]",
           "optional": false,
           "doc": "The rates offered in the menu, in order."
+        },
+        {
+          "name": "layout",
+          "type": "\"list\" | \"grid\"",
+          "optional": false,
+          "doc": ""
         }
       ],
       "commands": [

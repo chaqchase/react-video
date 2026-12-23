@@ -4,7 +4,7 @@ export function exportProject(state: BuilderConfig) {
   const plugins = installed(state);
   const dependencies = {
     "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0",
-    react: "^19.0.0", "react-dom": "^19.0.0", "react-video-kit": "^4.1.1",
+    react: "^19.0.0", "react-dom": "^19.0.0", "react-video-kit": "^4.2.0",
     ...(plugins.some(({ id }) => id === "hls") ? { "hls.js": "^1.7.0" } : {}),
     ...(plugins.some(({ id }) => id === "dash") ? { dashjs: "^5.0.0" } : {}),
   };

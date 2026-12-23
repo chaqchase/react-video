@@ -170,6 +170,7 @@ export interface BuilderConfig {
   aspect?: "16/9" | "4/3" | "1/1" | "9/16";
   touch?: boolean;
   feed?: boolean;
+  speedGrid?: boolean;
   source: SourceId;
   plugins: readonly string[];
   layout: Layout;
@@ -178,8 +179,8 @@ export interface BuilderConfig {
 }
 
 /** Everything that needs a new player, as opposed to one that can restyle in place. */
-export const playerKey = ({ source, plugins, layout, previewUrl, touch, feed }: BuilderConfig) =>
-  `${previewUrl ?? ""}:${!!touch}:${!!feed}:${layout}:${source}:${[...plugins].sort().join(",")}`;
+export const playerKey = ({ source, plugins, layout, previewUrl, touch, feed, speedGrid }: BuilderConfig) =>
+  `${previewUrl ?? ""}:${!!touch}:${!!feed}:${!!speedGrid}:${layout}:${source}:${[...plugins].sort().join(",")}`;
 
 export const hasPlaylist = ({ plugins }: Pick<BuilderConfig, "plugins">) =>
   plugins.includes("playlist") || plugins.includes("episodes");
@@ -195,8 +196,9 @@ export const installed = (config: Pick<BuilderConfig, "source" | "plugins">) => 
 const touchControls = { swipe: true, holdRate: 2 };
 const feedControls = { visibility: 0.65, group: "feed" };
 
-export const createPlugins = (config: Pick<BuilderConfig, "source" | "plugins" | "touch" | "feed">) =>
+export const createPlugins = (config: Pick<BuilderConfig, "source" | "plugins" | "touch" | "feed" | "speedGrid">) =>
   installed(config).flatMap(({ id }) => {
+    if (id === "speed" && config.speedGrid) return speed({ layout: "grid" });
     if (id === "fit" && config.touch) return fit({ maxZoom: 3 });
     if (id === "gestures" && config.touch) return gestures(touchControls);
     if (id === "autoplay" && config.feed) return autoplay(feedControls);
@@ -253,6 +255,7 @@ export function generateCode(config: BuilderConfig) {
 
   const pluginLines = plugins.length
     ? ["const plugins = [", ...plugins.map(({ id, code }) => {
+      if (id === "speed" && config.speedGrid) return '  speed({ layout: "grid" }),';
       if (id === "fit" && config.touch) return "  fit({ maxZoom: 3 }),";
       if (id === "gestures" && config.touch) return `  gestures(${JSON.stringify(touchControls)}),`;
       if (id === "autoplay" && config.feed) return `  autoplay(${JSON.stringify(feedControls)}),`;
